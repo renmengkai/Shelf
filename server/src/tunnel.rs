@@ -1,5 +1,5 @@
 //! cloudflared 隧道(SDD §19)。命名隧道走 API token(CF_API_TOKEN);
-//! quick 隧道(trycloudflare)零账号,dev 用。真正建连需 cloudflared 二进制 + 出网(+ 命名隧道需 CF 账号)。
+//! quick 隧道(trycloudflare)零账号。真正建连需 cloudflared 二进制 + 出网(+ 命名隧道需 CF 账号)。
 
 use std::process::{Child, Command, Stdio};
 
@@ -29,11 +29,11 @@ pub fn ingress_config(hostname: &str, sandbox_host: &str, app_port: u16, sbx_por
     )
 }
 
-/// 启动 quick 隧道进程(dev)。返回子进程句柄;公开 URL 打印到其 stderr。
+/// 启动 quick 隧道进程。返回子进程句柄;公开 URL 打印到其 stderr。
 /// 传一个空 --config,避免继承用户 ~/.cloudflared/config.yml(否则 --url 会被其 ingress 覆盖)。
 pub fn spawn_quick(app_port: u16) -> Result<Child, String> {
     if !have_cloudflared() {
-        return Err("未找到 cloudflared(先 shelf install-deps)".into());
+        return Err("未找到 cloudflared,请先安装 cloudflared 并确保它在 PATH 中".into());
     }
     let empty_cfg = std::env::temp_dir().join("shelf-cf-empty.yml");
     let _ = std::fs::write(&empty_cfg, "");

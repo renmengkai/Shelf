@@ -1,4 +1,4 @@
-//! 配置加载:shelf.toml(非机密)+ 环境变量(机密)。
+//! 配置加载:shelf.toml(非机密)+ 环境变量/.env(机密与交互式补全项)。
 //! 机密(RESEND_API_KEY / SHELF_SIGNING_KEY / SHELF_SMTP_PASSWORD / ALIYUN_DM_*)绝不进 toml。
 
 use serde::Deserialize;
@@ -43,7 +43,7 @@ impl Config {
 
 #[derive(Debug, Clone)]
 pub struct MailConfig {
-    /// resend | aliyun_directmail | smtp | console
+    /// resend | aliyun_directmail | smtp | console(仅测试构造;serve 不允许)
     pub transport: String,
     pub from_address: String,
     pub from_alias: String,
@@ -58,7 +58,7 @@ pub struct MailConfig {
     pub smtp_tls: Option<String>,
     pub smtp_username: Option<String>,
     pub smtp_password: Option<String>,
-    /// 仅本地/dev:接受自签 TLS 证书(生产禁用,EMAIL-8 仍要求 TLS 通道)。
+    /// 仅本地捕获测试:接受自签 TLS 证书(生产禁用,EMAIL-8 仍要求 TLS 通道)。
     pub smtp_insecure: bool,
     // aliyun directmail
     pub dm_region: Option<String>,
@@ -134,19 +134,19 @@ impl Config {
         let app = root.app.unwrap_or_default();
         let lan = root.lan.unwrap_or_default();
 
-        let app_name = app.name.clone().unwrap_or_else(|| DEFAULT_APP_NAME.into());
+        let app_name = env("SHELF_APP_NAME").or(app.name.clone()).unwrap_or_else(|| DEFAULT_APP_NAME.into());
 
-        let transport = m.transport.unwrap_or_else(|| "console".into());
+        let transport = env("SHELF_MAIL_TRANSPORT").or(m.transport).unwrap_or_default();
         let mail = MailConfig {
             transport: transport.clone(),
-            from_address: m.from_address.unwrap_or_else(|| "no-reply@example.com".into()),
-            from_alias: m.from_alias.unwrap_or_else(|| app_name.clone()),
+            from_address: env("SHELF_MAIL_FROM_ADDRESS").or(m.from_address).unwrap_or_else(|| "no-reply@example.com".into()),
+            from_alias: env("SHELF_MAIL_FROM_ALIAS").or(m.from_alias).unwrap_or_else(|| app_name.clone()),
             resend_api_key: env("RESEND_API_KEY"),
             resend_template: m.template.unwrap_or_default(), // 缺省为空 → ResendTransport 回退内联 HTML
-            smtp_host: m.host,
-            smtp_port: m.port,
-            smtp_tls: m.tls,
-            smtp_username: m.username,
+            smtp_host: env("SHELF_SMTP_HOST").or(m.host),
+            smtp_port: env("SHELF_SMTP_PORT").and_then(|v| v.parse::<u16>().ok()).or(m.port),
+            smtp_tls: env("SHELF_SMTP_TLS").or(m.tls),
+            smtp_username: env("SHELF_SMTP_USERNAME").or(m.username),
             smtp_password: env("SHELF_SMTP_PASSWORD"),
             smtp_insecure: m.insecure.unwrap_or(false),
             dm_region: env("ALIYUN_DM_REGION").or_else(|| Some("cn-hangzhou".into())),
@@ -155,25 +155,23 @@ impl Config {
         };
 
         let signing_key = env("SHELF_SIGNING_KEY").unwrap_or_else(|| {
-            // 开发兜底:固定 dev key(生产必须显式设置,见 doctor)
-            "dev-insecure-signing-key-change-me".into()
+            "insecure-signing-key-change-me".into()
         });
         let sbx_key = env("SHELF_SBX_KEY").unwrap_or_else(|| format!("{signing_key}:sbx"));
         let dl = root.download.unwrap_or_default();
 
         Ok(Config {
             app_name,
-            // 缺省 = 单文件形态:前端由本二进制在 app 端口(8080)同源托管,零配置即可用。
-            // dev(Vite :5173)/ LAN / tunnel 形态须在 shelf.toml [app].origin 显式覆盖。
-            app_origin: app.origin.unwrap_or_else(|| "http://localhost:8080".into()),
-            bind: lan.bind.unwrap_or_else(|| "127.0.0.1".into()),
-            port: lan.port.unwrap_or(8080),
+            // 缺省 = 前端由本二进制在 app 端口(8080)同源托管。
+            app_origin: env("SHELF_APP_ORIGIN").or(app.origin).unwrap_or_else(|| "http://localhost:8080".into()),
+            bind: env("SHELF_BIND").or(lan.bind).unwrap_or_else(|| "127.0.0.1".into()),
+            port: env("SHELF_PORT").and_then(|v| v.parse::<u16>().ok()).or(lan.port).unwrap_or(8080),
             signing_key,
             sbx_key,
             magic_ttl_secs: a.magic_ttl.as_deref().map(|s| parse_duration_secs(s, 900)).unwrap_or(900),
             session_ttl_secs: a.session_duration.as_deref().map(|s| parse_duration_secs(s, 28800)).unwrap_or(28800),
             mail,
-            db_path: app.db_path.unwrap_or_else(|| ".shelf/state.sqlite".into()),
+            db_path: env("SHELF_DB_PATH").or(app.db_path).unwrap_or_else(|| ".shelf/state.sqlite".into()),
             open: lan.open.unwrap_or(false),
             download_reviewer: dl.reviewer_default.unwrap_or(false),
             download_admin: dl.admin_default.unwrap_or(true),
@@ -183,8 +181,11 @@ impl Config {
 
     /// 校验发信凭据齐备(对应 SDD §25.1 AUTH-2 / §25.19 EMAIL-4)。
     pub fn validate(&self) -> Result<(), String> {
+        if self.signing_key == "insecure-signing-key-change-me" || self.signing_key.trim().len() < 32 {
+            return Err("生产启动必须设置环境变量 SHELF_SIGNING_KEY(随机 32+ 字节)".into());
+        }
         match self.mail.transport.as_str() {
-            "console" => Ok(()),
+            "console" => Err("生产启动不允许 transport=console,请配置 resend|aliyun_directmail|smtp".into()),
             "resend" => {
                 if self.mail.resend_api_key.as_deref().unwrap_or("").is_empty() {
                     return Err("transport=resend 需环境变量 RESEND_API_KEY(re_xxx)".into());
@@ -209,7 +210,7 @@ impl Config {
                 }
                 Ok(())
             }
-            other => Err(format!("未知 transport: {other}(应为 resend|aliyun_directmail|smtp|console)")),
+            other => Err(format!("未知 transport: {other}(应为 resend|aliyun_directmail|smtp)")),
         }
     }
 }

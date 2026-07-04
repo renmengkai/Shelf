@@ -4,11 +4,10 @@ import { client, type ApiError } from "./client";
 import type { Action, State } from "../store/store";
 import type { FileNode, Folder, NormalizedType, PreviewStatus, PublicMode } from "../mock/types";
 
-// vitest 下 MODE === "test" 走 mock;浏览器可用 ?demo=1 强制回到原型演示模式。
+// vitest 下 MODE === "test" 走 mock;浏览器运行始终走真实后端。
 export const LIVE =
   typeof window !== "undefined" &&
-  (import.meta as unknown as { env?: { MODE?: string } }).env?.MODE !== "test" &&
-  new URLSearchParams(window.location.search).get("demo") !== "1";
+  (import.meta as unknown as { env?: { MODE?: string } }).env?.MODE !== "test";
 
 type D = (a: Action) => void;
 type Get = () => State;
@@ -267,10 +266,36 @@ const HANDLERS: Partial<Record<Action["t"], Handler>> = {
       }
       return;
     }
+    if (c.kind === "deleteFolder" && c.nodeId) {
+      const f = st.db.folders.find((x) => x.id === c.nodeId);
+      if (!f || f.parentId === null || (c.word !== "DELETE" && c.word !== f.name)) return;
+      d({ t: "closeConfirm" });
+      try {
+        await client.deleteFolder(c.nodeId, true);
+        d({ t: "srvRemoveFolder", id: c.nodeId });
+        await loadTree(d);
+        await loadNodes(d, get().currentFolderId);
+        d(toast("已删除文件夹"));
+      } catch (e) {
+        d(toastErr(e));
+      }
+      return;
+    }
     if (c.kind === "replace") {
       d({ t: "closeConfirm" });
       d({ t: "openUpload" });
       d({ t: "uploadReplace", id: c.nodeId });
+      return;
+    }
+    if (c.kind === "adminInvite") {
+      if (c.word !== "ADMIN") return;
+      d({ t: "closeConfirm" });
+      try {
+        const r = await client.createInvite(true);
+        await copyText(r.inviteUrl, "已创建管理员邀请并复制链接", d);
+      } catch (e) {
+        d(toastErr(e));
+      }
       return;
     }
     d({ t: "closeConfirm" });
@@ -334,9 +359,8 @@ const HANDLERS: Partial<Record<Action["t"], Handler>> = {
     }
     d({ t: "authBusy", v: true });
     try {
-      const r = await client.register(st.inviteToken, st.authEmail.trim());
+      await client.register(st.inviteToken, st.authEmail.trim());
       d({ t: "authBusy", v: false });
-      if (r.dev_magic_link) d({ t: "devMagicLink", v: r.dev_magic_link });
       d({ t: "loginVariant", v: "sent" });
     } catch (e) {
       d({ t: "authBusy", v: false });
@@ -384,11 +408,16 @@ const HANDLERS: Partial<Record<Action["t"], Handler>> = {
 
   async copy(a, _get, d) {
     if (a.t !== "copy") return;
+    await copyText(a.text, a.note ?? "已复制链接", d);
+  },
+
+  async createInvite(a, _get, d) {
+    if (a.t !== "createInvite") return;
     try {
-      await navigator.clipboard.writeText(a.text);
-      d(toast(a.note ?? "已复制链接"));
-    } catch {
-      d(toast("复制失败:浏览器未授权剪贴板"));
+      const r = await client.createInvite(a.admin);
+      await copyText(r.inviteUrl, a.admin ? "已创建管理员邀请并复制链接" : "已创建查阅人邀请并复制链接", d);
+    } catch (e) {
+      d(toastErr(e));
     }
   },
 
@@ -416,6 +445,15 @@ const HANDLERS: Partial<Record<Action["t"], Handler>> = {
     }
   },
 };
+
+async function copyText(text: string, okMessage: string, d: D) {
+  try {
+    await navigator.clipboard.writeText(text);
+    d(toast(okMessage));
+  } catch {
+    d(toast("复制失败:浏览器未授权剪贴板"));
+  }
+}
 
 function fileToB64(file: File): Promise<string> {
   return new Promise((resolve, reject) => {

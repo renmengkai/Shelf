@@ -1,5 +1,5 @@
 //! 发信抽象 MailTransport(SDD §25.19 EMAIL-1)。
-//! v1 实现:console(dev 回显)+ resend(REST API)。smtp/aliyun_directmail 留占位。
+//! v1 实现:console(测试/本地捕获)+ resend(REST API)+ smtp + aliyun_directmail。
 
 use crate::config::MailConfig;
 use base64::Engine;
@@ -31,7 +31,7 @@ pub trait MailTransport: Send + Sync {
     fn name(&self) -> &str;
 }
 
-/// dev/lan:magic 链接打印到终端(EMAIL-1 console)。
+/// 测试/本地捕获:magic 链接打印到终端。生产 serve 不允许 console。
 pub struct ConsoleTransport;
 impl MailTransport for ConsoleTransport {
     fn send(&self, email: &Email) -> Result<(), String> {
@@ -117,7 +117,7 @@ pub struct SmtpTransport {
     pub username: String,
     pub password: String,
     pub from: String,
-    pub insecure: bool, // 仅本地/dev:接受自签证书
+    pub insecure: bool, // 仅本地捕获测试:接受自签证书
 }
 impl MailTransport for SmtpTransport {
     fn send(&self, email: &Email) -> Result<(), String> {

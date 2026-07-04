@@ -237,7 +237,7 @@ invite / session / auth_version 是核心机制。v1 只有一个 provider = **`
 
 **注册 / 首次登录流(邀请 → 邮箱 → magic 邮件 → 设密码):**
 ```
-admin 创建 invite(一次性,只存 token_hash;shelf invite [--admin])
+admin 在页面内创建 invite(一次性,只存 token_hash;可选管理员邀请需显式确认)
 受邀人打开邀请链接 → 落地注册页
   · 若已有有效 session(cookie 通过 §8.2 校验)→ 自动登录,直接进查阅页
   · 否则 → 输入邮箱 → POST /api/auth/register{ invite_token, email }
@@ -251,7 +251,7 @@ admin 创建 invite(一次性,只存 token_hash;shelf invite [--admin])
 ```
 **回访(邮箱 + 密码):** `POST /api/auth/login{ email, password }` → 校验 argon2id → 签发 session。**忘记密码**:v1 简化为 admin 重发邀请,受邀人重走上面 magic 流覆盖密码(同一 principal,不新增身份)。
 
-**链接负责授权,magic 邮件钉死邮箱归属,密码方便回访。** 转发邀请链接:要么已被首个完成注册者消费,要么 admin 从邮箱识别并撤销(auth_version bump)。`shelf invite [--admin]` 带 admin 标记;**首个 admin 走带标记邀请或 `shelf bootstrap-admin`**(§17、BOOT-*)。
+**链接负责授权,magic 邮件钉死邮箱归属,密码方便回访。** 转发邀请链接:要么已被首个完成注册者消费,要么 admin 从邮箱识别并撤销(auth_version bump)。邀请由管理员在页面内创建;**首个 admin 由 `shelf` 在 principals 为空时自动打印邀请链接**(§17、BOOT-*)。
 
 **发信 transport 选择(§18、§25.19 EMAIL-1)**:magic 邮件由 `[mail].transport` 决定,与身份流解耦,推荐默认 **`resend`**(REST API,Rust 集成最简、免费额度够、有 delivery/bounce webhook 可写 audit;需一次性验证发信域名)。**唯一权衡**:resend 从海外发信,**收件人清一色国内邮箱(@qq/@163/企业邮)或后端部署在国内(出网受限)时,改用 `aliyun_directmail` 送达更稳**;完全离线/免费场景用通用 `smtp`(个人邮箱授权码);dev 用 `console` 回显。
 
@@ -278,7 +278,7 @@ revoke all      : project_auth_version += 1(令所有会话失效)
 
 ### 8.3 角色
 
-reviewer(读)/ admin(读 + 上传 + CRUD + 发布 + 治理)。**成为 admin 在控制面**(`shelf admin add` / `invite --admin`);**行使 admin 在 web**。`/api/me` 仅供前端决定显不显示控件,**从不作为授权依据**。
+reviewer(读)/ admin(读 + 上传 + CRUD + 发布 + 治理)。**创建管理员邀请在 web 内完成并需显式确认**。`/api/me` 仅供前端决定显不显示控件,**从不作为授权依据**。
 
 ---
 
@@ -472,16 +472,13 @@ GET    /sbx/preview/{token}            # sandbox origin,预览产物 + 断网 CS
 
 | 命令 | 动作 |
 |---|---|
-| `shelf init` | 初始化 `.shelf/`(SQLite + 目录) |
-| `shelf bootstrap-admin --email <addr>` | 仅当 principals 空时创建首个 admin,输出一次性 magic 设密码链接(§25 BOOT-*) |
-| `shelf serve --mode lan\|tunnel` | 起 app + sbx serve |
+| `shelf [--mode tunnel]` | 初始化 `.shelf/` 并起 app + sbx;principals 为空时打印首个 admin 邀请链接,否则打印首页链接 |
 | `shelf sync` / `shelf import <path>` | 外部文件入 catalog(FS-5) |
-| `shelf admin add\|ls` · `shelf invite [--admin] [--email <addr>]` | 授权与邀请(可选限定邮箱) |
-| `shelf mail-test <addr>` | 用当前 [mail] 配置(resend / aliyun_directmail / smtp)发一封测试邮件(校验凭据/发信地址) |
+| 页面内邀请管理 | 管理员创建查阅人/管理员邀请 |
 | `shelf publish\|unpublish <node> [--mode pinned\|latest]` | 公开治理 |
 | `shelf down [--purge]` | tunnel:删隧道/DNS/容器;数据默认留 |
 | `shelf doctor <config\|routes\|storage\|security\|preview\|public>` | 可执行验收(§20) |
-| `shelf install-deps` | 受管下载 cloudflared(tunnel 用) |
+| `cloudflared` | tunnel 模式依赖,需提前安装并放入 PATH |
 
 ---
 
@@ -616,13 +613,13 @@ shelf doctor public     # pinned 语义、unpublish 后旧 token 失效、当前
 
 ```
 M0 设计冻结:数据模型 + 路由矩阵 + 预览/下载边界 + public 语义 + doctor 验收项。  ← 无 M0 不编码
-M1 本地内核:shelf init / serve --mode lan / SQLite 初始化 / ContentStore / 基本 tree API。
+M1 本地内核:运行 `shelf` 自动初始化 SQLite / ContentStore 并启动服务 / 基本 tree API。
 M2 权限与邀请:invite / **邮箱+密码(argon2id)+ magic-link 邮件验证**(register→set-password→login)/ session / auth_version / admin·reviewer / CSRF·Origin。邮件先用 `transport=console` 落地(lan 零外部依赖),接口即 §16 /api/auth/*。
 M3 文件管理:upload / replace(version)/ rename·move / soft delete / download attachment / audit。
 M4 安全预览:preview shell / sandbox origin / signed token(绑版本)/ CSP / txt·md·json·csv·pdf·image。
 M5 public direct link:publish pinned / unpublish / public preview shell / visibility_version / doctor public。
 M6 doctor 可执行:routes / storage / security / preview / public / config(含 [mail] 合法性)。
-M7 tunnel + 真实邮件投递:loopback serve / cloudflared / app+sbx host / **真实发信 transport 接入(`resend` 推荐默认 · 可选 `aliyun_directmail`/`smtp`)+ `shelf mail-test` + resend webhook→audit** / doctor tunnel。(鉴权本身在 M2 已完成,M7 只加隧道与真实发信。)
+M7 tunnel + 真实邮件投递:loopback serve / cloudflared / app+sbx host / **真实发信 transport 接入(`resend` 推荐默认 · 可选 `aliyun_directmail`/`smtp`)+ resend webhook→audit** / doctor tunnel。(鉴权本身在 M2 已完成,M7 只加隧道与真实发信。)
 ```
 
 ---
@@ -701,10 +698,10 @@ MAGIC-6 邮件正文只含 magic 链接与用途说明,绝不含密码 / token �
 
 ### 25.4 首个管理员引导(BOOT)
 ```
-BOOT-1 仅当 principals 表为空时允许 bootstrap-admin。
-BOOT-2 bootstrap 事件必须写 audit。
-BOOT-3 bootstrap token 只显示一次。
-BOOT-4 bootstrap 完成后该能力自动关闭(principals 非空即拒)。
+BOOT-1 `serve` 启动时若 principals 表为空,自动创建并打印首个 admin 邀请链接。
+BOOT-2 打印新首登链接前,撤销旧的未使用 admin 邀请,避免多条首登链接同时有效。
+BOOT-3 principals 非空后,`serve` 不再打印邀请,只打印首页链接。
+BOOT-4 后续邀请创建完全在页面内完成。
 ```
 
 ### 25.5 匿名树与直链(TREE)

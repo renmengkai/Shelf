@@ -109,6 +109,16 @@ export function TopBar() {
           <button onClick={() => d({ t: "startNewFolder" })} className="ghost-btn hoverable" style={secBtn}>
             ＋ 新建文件夹
           </button>
+          <button
+            onClick={() => d({ t: "createInvite", admin: false })}
+            className="ghost-btn hoverable"
+            style={secBtn}
+          >
+            邀请查阅人
+          </button>
+          <button onClick={() => d({ t: "openConfirm", kind: "adminInvite" })} className="ghost-btn hoverable" style={secBtn}>
+            邀请管理员
+          </button>
           <button onClick={() => d({ t: "openUpload" })} className="brand-btn hoverable" style={priBtn}>
             <UploadIcon />
             上传

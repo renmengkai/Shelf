@@ -109,11 +109,6 @@ function SentPane() {
           打开邮件中的链接(演示)
         </button>
       )}
-      {s.live && s.devMagicLink && (
-        <a href={s.devMagicLink} className="brand-btn hoverable" style={{ ...primaryStyle, marginTop: 14, display: "flex", alignItems: "center", justifyContent: "center", textDecoration: "none" }}>
-          打开认证链接(开发环境)
-        </a>
-      )}
     </>
   );
 }

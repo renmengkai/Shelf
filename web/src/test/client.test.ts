@@ -65,4 +65,22 @@ describe("api client 请求契约", () => {
   it("downloadUrl 拼接后端地址", () => {
     expect(client.downloadUrl("n_9")).toContain("/api/nodes/n_9/download");
   });
+
+  it("deleteFolder DELETE 到 /api/folders/{id}?cascade=1", async () => {
+    const f = mockFetch(200, { ok: true });
+    vi.stubGlobal("fetch", f as unknown as typeof fetch);
+    await client.deleteFolder("f_1");
+    const [url, init] = f.mock.calls[0];
+    expect(url).toContain("/api/folders/f_1?cascade=1");
+    expect((init as RequestInit).method).toBe("DELETE");
+  });
+
+  it("createInvite POST 到 /api/invites,管理员邀请带 admin 查询参数", async () => {
+    const f = mockFetch(200, { ok: true, inviteUrl: "http://x/register?invite=t" });
+    vi.stubGlobal("fetch", f as unknown as typeof fetch);
+    await client.createInvite(true);
+    const [url, init] = f.mock.calls[0];
+    expect(url).toContain("/api/invites?admin=1");
+    expect((init as RequestInit).method).toBe("POST");
+  });
 });

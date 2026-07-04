@@ -69,7 +69,9 @@ export function FileList() {
 }
 
 function FolderRow({ id, name, count }: { id: string; name: string; count: number }) {
-  const { d } = useStore();
+  const { s, d } = useStore();
+  const admin = isAdmin(s);
+  const menuOpen = s.rowMenuId === id;
   return (
     <div
       onClick={() => d({ t: "selectFolder", id })}
@@ -81,7 +83,61 @@ function FolderRow({ id, name, count }: { id: string; name: string; count: numbe
       <span style={{ width: 76, flex: "none", fontSize: 12, color: color.muted }}>文件夹</span>
       <span style={{ width: 92, flex: "none", fontSize: 12, color: color.muted }}>—</span>
       <span style={{ width: 96, flex: "none", fontSize: 12, color: color.faint2 }}>{count} 项</span>
-      <span style={{ width: 110, flex: "none", textAlign: "right", color: color.faint3, fontSize: 12 }}>›</span>
+      <span style={{ width: 110, flex: "none", display: "flex", justifyContent: "flex-end", position: "relative" }}>
+        {admin ? (
+          <>
+            <button
+              onClick={(e) => { e.stopPropagation(); d({ t: "rowMenu", id: menuOpen ? null : id }); }}
+              className="hoverable"
+              style={{ ...actBtn, color: color.sub2, fontSize: 14 }}
+              title="文件夹操作"
+            >
+              ⋯
+            </button>
+            {menuOpen && <FolderMenu id={id} />}
+          </>
+        ) : (
+          <span style={{ color: color.faint3, fontSize: 12 }}>›</span>
+        )}
+      </span>
+    </div>
+  );
+}
+
+function FolderMenu({ id }: { id: string }) {
+  const { d } = useStore();
+  return (
+    <div
+      onClick={(e) => e.stopPropagation()}
+      style={{
+        position: "absolute",
+        top: 28,
+        right: 0,
+        width: 150,
+        background: "#fff",
+        border: `1px solid ${color.border}`,
+        borderRadius: radius.lg,
+        boxShadow: "0 10px 28px rgba(20,24,20,.12)",
+        padding: 4,
+        zIndex: 80,
+      }}
+    >
+      <button
+        onClick={() => d({ t: "openConfirm", kind: "deleteFolder", id })}
+        className="danger-hover"
+        style={{
+          width: "100%",
+          textAlign: "left",
+          border: "none",
+          background: "transparent",
+          padding: "7px 10px",
+          borderRadius: radius.sm,
+          fontSize: 12.5,
+          color: color.danger,
+        }}
+      >
+        删除文件夹
+      </button>
     </div>
   );
 }

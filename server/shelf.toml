@@ -1,36 +1,32 @@
-# Shelf · 最小后端配置(非机密项)。机密一律走环境变量 / .env,绝不写这里。
+# Shelf 配置参考。
+# 默认可以不改此文件:直接运行 `shelf`,缺少的部署信息会交互式录入并保存到 .env。
+# 机密(签名密钥/API key/SMTP 密码/阿里云密钥)只写 .env,不要写进 shelf.toml。
 
-[app]
-# name  = "营养随访系统"             # 品牌名(邮件主题/from_alias 缺省);不填 = "Shelf"。前端对应 web/.env 的 VITE_APP_NAME
-origin  = "http://localhost:5173"   # 前端地址;magic 链接/CORS/CSRF 都锚在它上面
-# ↑ dev(Vite 分离前端)用 :5173。单文件发行(前端嵌入二进制、由 app 端口同源托管)时改成
-#   "http://localhost:8080"(缺省即此);对外 0.0.0.0/tunnel 时改成实际公开 URL。
-db_path = ".shelf/state.sqlite"
+# [app]
+# name = "Shelf"
+# origin = "http://localhost:8080"
+# db_path = ".shelf/state.sqlite"
 
-[auth]
-session_duration = "8h"
-magic_ttl        = "15m"            # magic 认证 token TTL(EMAIL-2)
+# [lan]
+# bind = "127.0.0.1"
+# port = 8080
+# open = false
 
-# ── 发信 transport(默认 Resend,推荐/生产)──
-# 启动前只需:1) 在 server/.env 填 RESEND_API_KEY=re_xxx;2) 在 Resend 验证 mengkai.ren 域名。
-# 邮件正文默认走【内联 HTML】(无需在 Resend 建模板)。若想改用 Resend 托管模板,
-# 取消下面 template 一行的注释并填模板 id(模板需含 {{{magic_link}}} {{{expiry}}})。
-# 缺 RESEND_API_KEY 时 `serve` / `mail-test` / `doctor config` 会报错(有意:避免静默不发)。
-[mail]
-transport    = "resend"
-from_address = "vault@mengkai.ren"               # 固定发信地址(须在 Resend 验证 mengkai.ren 域名)
-from_alias   = "营养随访系统 查阅"
-# template   = "vault"                           # 可选:填了才走 Resend 托管模板;不填=内联 HTML
+# [auth]
+# session_duration = "8h"
+# magic_ttl = "15m"
 
-# ── dev 备选:无凭据零依赖,magic 链接打印到终端(把上面 [mail] 注释掉,启用这段)──
 # [mail]
-# transport = "console"
+# transport = "resend"              # resend | smtp | aliyun_directmail
+# from_address = "no-reply@example.com"
+# from_alias = "Shelf"
+# template = ""                     # Resend 托管模板可选;空值走内联 HTML
 
-# ── 备选:通用 SMTP(163/QQ/Gmail 授权码;密码走 .env 的 SHELF_SMTP_PASSWORD)──
+# SMTP 例子:
 # [mail]
 # transport = "smtp"
 # host = "smtp.163.com"
 # port = 465
-# tls  = "ssl"
-# username     = "shelf@163.com"
+# tls = "ssl"
+# username = "shelf@163.com"
 # from_address = "shelf@163.com"

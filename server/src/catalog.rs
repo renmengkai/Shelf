@@ -555,15 +555,56 @@ pub fn delete_folder(conn: &Connection, a: &Actor, id: &str, cascade: bool) -> R
     if let Some(r) = require_admin(a) {
         return r;
     }
-    let n: i64 = conn.query_row("SELECT COUNT(*) FROM nodes WHERE folder_id=?1 AND status='active'", params![id], |r| r.get(0)).unwrap_or(0);
-    if n > 0 && !cascade {
+    let parent: Option<Option<String>> = conn
+        .query_row("SELECT parent_id FROM folders WHERE id=?1 AND status='active'", params![id], |r| r.get(0))
+        .optional()
+        .unwrap_or(None);
+    let Some(parent_id) = parent else {
+        return Resp::err(404, "文件夹不存在");
+    };
+    if parent_id.is_none() {
+        return Resp::err(400, "不能删除根文件夹");
+    }
+    let n: i64 = conn
+        .query_row(
+            "WITH RECURSIVE subtree(id) AS (
+                SELECT id FROM folders WHERE id=?1 AND status='active'
+                UNION ALL
+                SELECT f.id FROM folders f JOIN subtree s ON f.parent_id=s.id WHERE f.status='active'
+             )
+             SELECT COUNT(*) FROM nodes WHERE status='active' AND folder_id IN (SELECT id FROM subtree)",
+            params![id],
+            |r| r.get(0),
+        )
+        .unwrap_or(0);
+    let child_count: i64 = conn
+        .query_row("SELECT COUNT(*) FROM folders WHERE parent_id=?1 AND status='active'", params![id], |r| r.get(0))
+        .unwrap_or(0);
+    if (n > 0 || child_count > 0) && !cascade {
         return Resp::err(409, "文件夹非空,需 cascade");
     }
     let t = now().to_string();
     if cascade {
-        let _ = conn.execute("UPDATE nodes SET status='deleted', deleted_at=?1, public_mode='none', public_slug=NULL, visibility_version=visibility_version+1 WHERE folder_id=?2", params![t, id]);
+        let _ = conn.execute(
+            "WITH RECURSIVE subtree(id) AS (
+                SELECT id FROM folders WHERE id=?2 AND status='active'
+                UNION ALL
+                SELECT f.id FROM folders f JOIN subtree s ON f.parent_id=s.id WHERE f.status='active'
+             )
+             UPDATE nodes SET status='deleted', deleted_at=?1, updated_at=?1, public_mode='none', public_slug=NULL, visibility_version=visibility_version+1, revision=revision+1
+             WHERE status='active' AND folder_id IN (SELECT id FROM subtree)",
+            params![t, id],
+        );
     }
-    let _ = conn.execute("UPDATE folders SET status='deleted', deleted_at=?1 WHERE id=?2", params![t, id]);
+    let _ = conn.execute(
+        "WITH RECURSIVE subtree(id) AS (
+            SELECT id FROM folders WHERE id=?2 AND status='active'
+            UNION ALL
+            SELECT f.id FROM folders f JOIN subtree s ON f.parent_id=s.id WHERE f.status='active'
+         )
+         UPDATE folders SET status='deleted', deleted_at=?1, updated_at=?1 WHERE id IN (SELECT id FROM subtree)",
+        params![t, id],
+    );
     Resp::ok(json!({ "ok": true }))
 }
 

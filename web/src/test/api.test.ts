@@ -41,6 +41,7 @@ describe("§9 路由权限矩阵(源侧鉴权)", () => {
     expect((api.rename(db, reviewer, "n_arch", "y") as { status: number }).status).toBe(403);
     expect((api.move(db, reviewer, "n_arch", "f_data") as { status: number }).status).toBe(403);
     expect((api.remove(db, reviewer, "n_arch") as { status: number }).status).toBe(403);
+    expect((api.deleteFolder(db, reviewer, "f_arch") as { status: number }).status).toBe(403);
   });
 });
 
@@ -93,5 +94,12 @@ describe("§11 public / DELETE 联动 / visibility_version", () => {
     expect(r.ok).toBe(true);
     expect((r as { data: { unpublished: boolean } }).data.unpublished).toBe(true);
     expect(api.publicNode(db, "sh-deliver-notes").ok).toBe(false);
+  });
+
+  it("删除文件夹:默认级联删除子文件夹与文件", () => {
+    const r = api.deleteFolder(db, admin, "f_deliver");
+    expect(r.ok).toBe(true);
+    expect(db.folders.some((f) => f.id === "f_deliver" || f.id === "f_arch")).toBe(false);
+    expect(db.files.some((f) => f.folderId === "f_deliver" || f.folderId === "f_arch")).toBe(false);
   });
 });

@@ -15,10 +15,10 @@
   - `[x]` M4 安全预览(摄入 magic-bytes、净化预览产物、**pdf 直渲/office→LibreOffice PDF(E2E 验证 ready)/video→ffmpeg 封面**、signed token §14/SR-*、sbx 断网 CSP、即时撤权 REVOKE-2)
   - `[x]` M5 public(publish/unpublish/visibility_version、`/p/{slug}`、撤销/删除 404)
   - `[x]` M6 doctor(config/routes 17 格/storage+审计链)
-  - `[x]` §21 审计(audit_events + hash chain + jsonl)· `[x]` sync/import(IMPORT-*)· `[x]` cloudflared 隧道(install-deps/serve --mode tunnel/down)
+  - `[x]` §21 审计(audit_events + hash chain + jsonl)· `[x]` sync/import(IMPORT-*)· `[x]` cloudflared 隧道(--mode tunnel/down)
   - `[x]` 发信四 transport 全部真实实现(console/resend/smtp[lettre]/aliyun_directmail[POP 签名])
   - `[x]` 前端真实后端客户端 `web/src/api/client.ts`(fetch+credentials+CSRF)
-  - **验证**:后端 `cargo test` **23 绿** + `doctor routes` 17 格 + 双 origin 运行时冒烟(含 **docx→PDF 真实转换** / multipart / import)通过;前端 tsc 0 + **34 vitest 绿**(29 mock + 5 client)。
+  - **验证**:后端 `cargo test` 通过 + `doctor routes` 17 格 + 双 origin 运行时冒烟(含 **docx→PDF 真实转换** / multipart / import)通过;前端 tsc 0 + vitest 通过。
 - **三项外部执行也已真实跑通验证**:①邮件真发(smtp+TLS 发进本地捕获,MAIL FROM/RCPT TO 已获);②cloudflared 隧道回环(公网 `*.trycloudflare.com` → 真实 CF 边缘 → 后端,/api/tree 401、登录 401);③前端客户端契约↔后端真实 fetch 全流程(含 sbx+CSP、CSRF 403)。仅「发往外部真实邮箱 / 生产命名隧道自有域名 / 浏览器像素渲染」需真实凭据或 GUI,属外部依赖而非缺代码。
 
 ---
@@ -37,17 +37,17 @@
 
 ---
 
-## 里程碑 M1 · 本地内核(shelf init / serve --mode lan)
+## 里程碑 M1 · 本地内核(运行 shelf 自动初始化并启动)
 
 | T-ID | 任务 | 来源 | 验收 | 依赖 | 规模 |
 |---|---|---|---|---|---|
 | T-M1-00 | Rust workspace 脚手架:gateway/content_store/catalog_store/control_store/ingest/app_server/sandbox_server crate 划分 | §4 | `cargo build` 通过,模块骨架就位 | — | M |
-| T-M1-01 | `shelf init`:建 `.shelf/{state.sqlite,audit.jsonl,blobs,previews,tmp}` + 应用 DDL | §6, §17, T-M0-01 | 空库结构 + PRAGMA 生效 | T-M1-00 | S |
+| T-M1-01 | 启动时自动初始化 `.shelf/{state.sqlite,audit.jsonl,blobs,previews,tmp}` + 应用 DDL | §6, §17, T-M0-01 | 空库结构 + PRAGMA 生效 | T-M1-00 | S |
 | T-M1-02 | ContentStore:`blobs/<sha256>`、`previews/<sha256>` 读写 + sha256 去重 | §4, §12 | 相同内容单副本;sha 可校验 | T-M1-01 | M |
 | T-M1-03 | CatalogStore 数据访问层:folders/nodes/versions | §6 | CRUD + revision 列写入 | T-M1-01 | M |
 | T-M1-04 | ControlStore 数据访问层:principals/invites/audit_events | §6 | CRUD;UNIQUE(provider,subject) 生效 | T-M1-01 | M |
 | T-M1-05 | 双 origin serve:app(端口 A)+ sbx(A+1)物理分离 | §4, §19 | 两端口起服务,origin 隔离 | T-M1-00 | M |
-| T-M1-06 | `shelf serve --mode lan`;LAN-bind 默认 127.0.0.1 | §19, LAN-bind | 默认仅本机;0.0.0.0 需显式且 doctor 提醒 | T-M1-05 | S |
+| T-M1-06 | `shelf`;LAN-bind 默认 127.0.0.1 | §19, LAN-bind | 默认仅本机;0.0.0.0 需显式且 doctor 提醒 | T-M1-05 | S |
 | T-M1-07 | `shelf.toml` 解析 + 密钥从环境变量读(绝不入 toml) | §18 | 缺 env 报错;toml 无密钥 | T-M1-00 | M |
 | T-M1-08 | 通用中间件:request_id / 统一错误模型 / response-headers | §21, §10 | 每请求带 request_id;头部集中设置 | T-M1-05 | M |
 | T-M1-09 | GET /api/tree 投影(可重建,不承载真相);匿名 401 | §5, §9, TREE-1 | 匿名 401;reviewer/admin 200 | T-M1-03 | M |
@@ -65,7 +65,7 @@
 | T-M2-04 | auth_version 即时撤权:remove reviewer/admin/revoke all | §8.2, REVOKE-1 | bump 后旧 JWT 立即失效 | T-M2-03 | M |
 | T-M2-05 | email provider 全流:register(邮箱+invite→发 magic 邮件)→ set-password(两次密码+argon2id)→ login(邮箱+密码) | §8.1, §16, MAGIC-*, PWD-*, EMAIL-* | 注册闭环;回访邮箱+密码;magic 一次性≤15m | T-M2-01 | L |
 | T-M2-05b | `MailTransport` trait:`console`(dev 回显)先落地稳定接口;`resend`/`aliyun_directmail`/`smtp` 真实实现在 M7 | §18, EMAIL-1/3/8, AUTH-2 | console 打印链接;trait 四实现同接口可换 | T-M2-05 | S |
-| T-M2-06 | `shelf bootstrap-admin --email`:principals 空时创首个 admin,输出一次性 magic 链接 | §17, BOOT-1..4 | 非空即拒;链接只显一次;写 audit | T-M2-05 | S |
+| T-M2-06 | `shelf` 首次启动引导:principals 空时输出首个 admin 邀请链接 | §17, BOOT-1..4 | 空库打印邀请;已初始化只打印首页链接 | T-M2-05 | S |
 | T-M2-07 | mutation 安全:Origin 完全匹配 + CSRF token + Content-Type | §15 M-3/4/5 | 缺 CSRF/错 Origin → 拒 | T-M2-03 | M |
 | T-M2-08 | 高危动作 confirm 字段校验 | §15 M-6 | 无 confirm → 拒 | T-M2-07 | S |
 | T-M2-09 | role 授权:mutation 查 role==admin | §8.3, §15 M-2 | reviewer 对写路由 403 | T-M2-03 | S |
@@ -143,12 +143,12 @@
 
 | T-ID | 任务 | 来源 | 验收 | 依赖 | 规模 |
 |---|---|---|---|---|---|
-| T-M7-01 | `shelf serve --mode tunnel`:loopback + app/sbx 双 host | §19 | 两 host 经隧道可达 | T-M1-06 | M |
+| T-M7-01 | `shelf --mode tunnel`:loopback + app/sbx 双 host | §19 | 两 host 经隧道可达 | T-M1-06 | M |
 | T-M7-02 | cloudflared 命名隧道(API token)+ CNAME + WARP private | §19 | private 走 WARP 无公网 DNS | T-M7-01 | L |
-| T-M7-03 | `shelf install-deps`:受管下载 cloudflared | §17 | 校验后落地二进制 | — | S |
+| T-M7-03 | cloudflared 依赖检查 | §17 | 缺失时提示用户安装并放入 PATH | — | S |
 | T-M7-04 | `shelf down [--purge]`:反向清隧道/DNS/容器,数据默认留 | §17, §19 | 清理干净;--purge 才删数据 | T-M7-02 | M |
 | T-M7-05 | 真实发信 transport:**`resend`(推荐默认,REST API + Bearer,from 需已验证域名)** + delivery/bounce webhook 验签写 audit(EMAIL-9);`aliyun_directmail`(SingleSendMail 签名)/ `smtp`(TLS)作可选 | §18, EMAIL-1/3/6/9 | magic 邮件真实送达;失败/退信写 audit | T-M2-05b | L |
-| T-M7-06 | `shelf mail-test <addr>`:用当前配置发测试邮件校验凭据/发信地址 | §17, EMAIL-4 | 成功送达或明确报错 | T-M7-05 | S |
+| T-M7-06 | `serve` 启动校验邮件凭据 | §17, EMAIL-4 | 缺凭据直接报错;真实注册邮件可送达 | T-M7-05 | S |
 | T-M7-07 | COOKIE-1:tunnel/HTTPS 强制 Secure;HttpOnly;SameSite=Lax | COOKIE-1 | 非 Secure 不签发 | T-M2-10 | S |
 | T-M7-08 | `doctor` tunnel 扩展:隧道连通 + [mail] DirectMail 配置(AUTH-4:tunnel 禁 console) | §20, AUTH-4 | tunnel 场景可验收 | T-M6-01 | S |
 

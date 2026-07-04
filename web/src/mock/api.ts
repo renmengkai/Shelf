@@ -172,6 +172,25 @@ export const api = {
     return ok(f);
   },
 
+  deleteFolder(db: Db, s: Session, id: string, cascade = true): ApiResult<{ ok: boolean }> {
+    const a = requireAdmin(s);
+    if (a) return a;
+    const root = db.folders.find((f) => f.id === id);
+    if (!root) return err(404, "不存在");
+    if (root.parentId === null) return err(400, "不能删除根文件夹");
+    const ids = new Set<string>();
+    const walk = (folderId: string) => {
+      ids.add(folderId);
+      for (const f of db.folders.filter((x) => x.parentId === folderId)) walk(f.id);
+    };
+    walk(id);
+    const nonEmpty = db.files.some((f) => ids.has(f.folderId)) || db.folders.some((f) => f.parentId === id);
+    if (nonEmpty && !cascade) return err(409, "文件夹非空,需 cascade");
+    db.files = db.files.filter((f) => !ids.has(f.folderId));
+    db.folders = db.folders.filter((f) => !ids.has(f.id));
+    return ok({ ok: true });
+  },
+
   // POST /api/nodes/{id}/publish —— pinned/latest,记发布留痕
   publish(
     db: Db,

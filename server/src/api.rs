@@ -37,7 +37,7 @@ fn norm_email(e: &str) -> String {
     e.trim().to_lowercase()
 }
 
-/// 建邀请(供 CLI / bootstrap 用):返回 (invite_link, raw_token)。
+/// 建邀请(供 CLI / 首次启动引导用):返回 (invite_link, raw_token)。
 pub fn create_invite(
     conn: &Connection,
     cfg: &Config,
@@ -125,12 +125,7 @@ pub fn register(
         return Resp::err(502, &format!("邮件发送失败,请稍后重试({e})"));
     }
 
-    let mut body = json!({ "ok": true, "message": format!("认证邮件已发送,请在 {expiry} 内点击链接设置密码") });
-    if mailer.name() == "console" {
-        // dev 便利:console 模式直接回带链接
-        body["dev_magic_link"] = json!(link);
-    }
-    Resp::ok(body)
+    Resp::ok(json!({ "ok": true, "message": format!("认证邮件已发送,请在 {expiry} 内点击链接设置密码") }))
 }
 
 /// POST /api/auth/set-password —— 校验 magic → 建/复用 principal + 存哈希 → 签发 session。

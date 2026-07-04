@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { useStore, type Action } from "../store/store";
 import { color, radius } from "../theme/tokens";
 
-// 原型控制条 —— 演示用:切换视角 / 模式 / 屏幕 / 各类状态。生产构建可移除(仅 dev 演示)。
+// Mock 测试控制条 —— 仅在 vitest mock 模式下渲染。
 function Group({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 7 }}>

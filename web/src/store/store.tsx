@@ -34,7 +34,7 @@ export type LoginVariant =
   | "invalid"
   | "unauth";
 export type ListState = "normal" | "loading" | "empty" | "error" | "forbidden";
-export type ConfirmKind = "delete" | "replace" | "adminInvite" | "purge";
+export type ConfirmKind = "delete" | "deleteFolder" | "replace" | "adminInvite" | "purge";
 
 export interface PublishDlg {
   open: boolean;
@@ -127,7 +127,6 @@ export interface State {
   authError: string;
   inviteToken: string;
   magicToken: string;
-  devMagicLink: string;
   preview: LivePreview | null;
   publicView: PublicView | null;
   uploadReplaceId: string | null;
@@ -178,7 +177,6 @@ export function initialState(live = LIVE): State {
     authError: "",
     inviteToken: "",
     magicToken: "",
-    devMagicLink: "",
     preview: null,
     publicView: null,
     uploadReplaceId: null,
@@ -243,6 +241,7 @@ export type Action =
   | { t: "authLogout" }
   | { t: "download"; id: string }
   | { t: "copy"; text: string; note?: string }
+  | { t: "createInvite"; admin: boolean }
   | { t: "uploadFile"; file: File }
   // ── live 纯回写动作 ──
   | { t: "bootReady" }
@@ -251,10 +250,10 @@ export type Action =
   | { t: "srvNodes"; folderId: string; files: FileNode[] }
   | { t: "srvNode"; node: FileNode }
   | { t: "srvRemoveNode"; id: string }
+  | { t: "srvRemoveFolder"; id: string }
   | { t: "authBusy"; v: boolean }
   | { t: "authError"; v: string }
   | { t: "setTokens"; invite?: string; magic?: string }
-  | { t: "devMagicLink"; v: string }
   | { t: "previewLoaded"; p: LivePreview | null }
   | { t: "publicLoaded"; v: PublicView }
   | { t: "publishDone"; nodeId: string; publicUrl: string }
@@ -416,6 +415,19 @@ export function reducer(s: State, a: Action): State {
           toast: notify(msg),
         };
       }
+      if (c.kind === "deleteFolder" && c.nodeId) {
+        const f = s.db.folders.find((x) => x.id === c.nodeId);
+        if (!f || f.parentId === null) return { ...s, confirm: { ...c, open: false } };
+        if (c.word !== "DELETE" && c.word !== f.name) return s;
+        const next = removeFolderFromState(s, c.nodeId);
+        const r = api.deleteFolder(s.db, session(s), c.nodeId, true);
+        if (!r.ok) return { ...s, confirm: { ...c, open: false }, toast: notify(r.error) };
+        return {
+          ...next,
+          confirm: { ...c, open: false },
+          toast: notify("已删除文件夹"),
+        };
+      }
       if (c.kind === "replace") {
         return {
           ...s,
@@ -471,6 +483,8 @@ export function reducer(s: State, a: Action): State {
       return { ...s, toast: notify("开始下载") };
     case "copy":
       return { ...s, toast: notify(a.note ?? "已复制链接") };
+    case "createInvite":
+      return { ...s, toast: notify(a.admin ? "已创建管理员邀请" : "已创建查阅人邀请") };
     case "uploadFile":
       return s;
 
@@ -515,14 +529,14 @@ export function reducer(s: State, a: Action): State {
         db: { ...s.db, files: s.db.files.filter((f) => f.id !== a.id) },
         selectedFileId: s.selectedFileId === a.id ? null : s.selectedFileId,
       };
+    case "srvRemoveFolder":
+      return removeFolderFromState(s, a.id);
     case "authBusy":
       return { ...s, authBusy: a.v, authError: a.v ? "" : s.authError };
     case "authError":
       return { ...s, authError: a.v, authBusy: false };
     case "setTokens":
       return { ...s, inviteToken: a.invite ?? s.inviteToken, magicToken: a.magic ?? s.magicToken };
-    case "devMagicLink":
-      return { ...s, devMagicLink: a.v };
     case "previewLoaded":
       return { ...s, preview: a.p };
     case "publicLoaded":
@@ -549,6 +563,39 @@ export function reducer(s: State, a: Action): State {
 
 function notify(text: string): Toast {
   return { on: true, text };
+}
+
+function folderSubtreeIds(db: Db, id: string): Set<string> {
+  const ids = new Set<string>();
+  const walk = (folderId: string) => {
+    ids.add(folderId);
+    for (const f of db.folders) if (f.parentId === folderId) walk(f.id);
+  };
+  walk(id);
+  return ids;
+}
+
+function removeFolderFromState(s: State, id: string): State {
+  const ids = folderSubtreeIds(s.db, id);
+  const deleted = s.db.folders.find((f) => f.id === id);
+  const fallback =
+    (deleted?.parentId && s.db.folders.some((f) => f.id === deleted.parentId) ? deleted.parentId : null) ??
+    s.db.folders.find((f) => f.parentId === null && !ids.has(f.id))?.id ??
+    "";
+  const currentFolderId = ids.has(s.currentFolderId) ? fallback : s.currentFolderId;
+  const treeExpanded = { ...s.treeExpanded };
+  for (const fid of ids) delete treeExpanded[fid];
+  return {
+    ...s,
+    db: {
+      ...s.db,
+      folders: s.db.folders.filter((f) => !ids.has(f.id)),
+      files: s.db.files.filter((f) => !ids.has(f.folderId)),
+    },
+    currentFolderId,
+    selectedFileId: s.selectedFileId && s.db.files.some((f) => f.id === s.selectedFileId && ids.has(f.folderId)) ? null : s.selectedFileId,
+    treeExpanded,
+  };
 }
 
 // ── selectors ──

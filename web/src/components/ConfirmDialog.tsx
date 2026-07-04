@@ -13,6 +13,13 @@ const COPY: Record<
     hint: "键入 DELETE 或文件名以确认",
     danger: true,
   },
+  deleteFolder: {
+    title: "删除文件夹",
+    body: "删除后该文件夹、子文件夹和其中的文件都会从列表移除;公开文件链接会立即失效。此动作需显式确认。",
+    word: "DELETE",
+    hint: "键入 DELETE 或文件夹名以确认",
+    danger: true,
+  },
   replace: {
     title: "替换内容",
     body: "替换会生成新版本(旧版本仍可追溯)。已发布的固定版本链接不受影响,直到你重新发布。",
@@ -43,16 +50,20 @@ export function ConfirmDialog() {
   const node = s.confirm.nodeId
     ? s.db.files.find((f) => f.id === s.confirm.nodeId)
     : null;
-  const okWord = s.confirm.word === c.word || (node && s.confirm.word === node.name);
+  const folder = s.confirm.nodeId
+    ? s.db.folders.find((f) => f.id === s.confirm.nodeId)
+    : null;
+  const targetName = node?.name ?? folder?.name ?? "";
+  const okWord = s.confirm.word === c.word || (!!targetName && s.confirm.word === targetName);
 
   return (
     <Modal onClose={() => d({ t: "closeConfirm" })} labelledBy="confirm-title">
       <div id="confirm-title" style={{ fontSize: 15, fontWeight: 650, color: c.danger ? color.danger : color.ink }}>
         {c.title}
       </div>
-      {node && (
+      {targetName && (
         <div style={{ marginTop: 4, fontSize: 12, color: color.muted, fontFamily: "inherit" }}>
-          {node.name}
+          {targetName}
         </div>
       )}
       <div style={{ marginTop: 10, fontSize: 12.5, color: color.sub2, lineHeight: 1.7 }}>{c.body}</div>

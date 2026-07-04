@@ -1,7 +1,6 @@
 // 真实后端 API 客户端(对接 shelf-server /api/*)。
 // 与 src/mock/api.ts 语义一致,可整体替换 mock。带 cookie(credentials:include)+ CSRF 双提交。
-// 基址:VITE_API_BASE;缺省跟随页面 hostname(cookie SameSite=Lax 要求 API 与页面同站,
-// 即用 http://localhost:5173 访问页面时 API 必须是 http://localhost:8080 而非 127.0.0.1)。
+// 基址:VITE_API_BASE;缺省跟随页面 hostname:8080。生产默认由后端同源托管前端。
 
 const BASE: string =
   (import.meta as unknown as { env?: Record<string, string> }).env?.VITE_API_BASE ??
@@ -47,7 +46,7 @@ export const client = {
 
   // ── 鉴权 ──
   register: (invite: string, email: string) =>
-    req<{ ok: boolean; message: string; dev_magic_link?: string }>("/api/auth/register", "POST", { invite, email }),
+    req<{ ok: boolean; message: string }>("/api/auth/register", "POST", { invite, email }),
   setPassword: (token: string, password: string, password2: string) =>
     req<{ ok: boolean; email: string; role: string }>("/api/auth/set-password", "POST", { token, password, password2 }),
   login: (email: string, password: string) =>
@@ -80,6 +79,10 @@ export const client = {
   downloadUrl: (id: string) => `${BASE}/api/nodes/${id}/download`,
   createFolder: (parentId: string | null, name: string) =>
     req<{ id: string }>("/api/folders", "POST", { parentId, name }),
+  deleteFolder: (id: string, cascade = true) =>
+    req<{ ok: boolean }>(`/api/folders/${id}${cascade ? "?cascade=1" : ""}`, "DELETE"),
+  createInvite: (admin = false) =>
+    req<{ ok: boolean; inviteUrl: string }>(`/api/invites${admin ? "?admin=1" : ""}`, "POST", {}),
   publicShell: (slug: string) => req<{ previewStatus: string; name: string; sbxUrl?: string }>(`/p/${slug}`),
 
   // 测试辅助:注入 CSRF(平时由 me() 缓存)

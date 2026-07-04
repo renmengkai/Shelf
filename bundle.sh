@@ -7,8 +7,9 @@
 #   ./bundle.sh    → server/target/x86_64-unknown-linux-musl/release/shelf
 #
 # 运行(在目标机):
-#   ./shelf serve                     → http://localhost:8080(app)  + :8081(sbx)
-#   ./shelf bootstrap-admin --email x → 空库引导首个管理员(见 README)
+#   ./shelf                           → 前台运行 http://localhost:8080(app) + :8081(sbx)
+#   ./shelf up                        → 后台运行,日志 .shelf/shelf.log
+#   ./shelf down                      → 停止后台服务
 #
 # 说明:二进制自带前端,无需 Vite / 单独静态服务器;rusqlite=bundled + 全 rustls,无需系统 SQLite/OpenSSL。
 #   运行时仍会在当前目录创建 .shelf/(SQLite + 内容库)。文档转换预览需目标机装 LibreOffice;
@@ -51,5 +52,7 @@ echo
 echo "════════════════════════════════════════════════"
 echo "  ✓ 单文件就绪: $BIN"
 echo "    大小: $(du -h "$BIN" | cut -f1)"
-echo "    分发后运行:  ./shelf serve   → http://localhost:8080"
+echo "    分发后运行:  ./shelf 或 ./shelf up   → http://localhost:8080"
+echo "    停止后台服务: ./shelf down"
+echo "    空库首次启动会在日志里打印首个管理员邀请链接"
 echo "════════════════════════════════════════════════"

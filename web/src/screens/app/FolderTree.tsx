@@ -68,6 +68,28 @@ export function FolderTree() {
                 {r.folder.name}
               </span>
               <span style={{ fontSize: 11, color: "#A9AEA5" }}>{r.fileCount || ""}</span>
+              {admin && r.folder.parentId !== null && (
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    d({ t: "openConfirm", kind: "deleteFolder", id: r.folder.id });
+                  }}
+                  title="删除文件夹"
+                  className="danger-hover"
+                  style={{
+                    width: 18,
+                    height: 18,
+                    border: "none",
+                    borderRadius: radius.xs,
+                    background: "transparent",
+                    color: color.faint2,
+                    lineHeight: "18px",
+                    padding: 0,
+                  }}
+                >
+                  ×
+                </button>
+              )}
             </div>
           );
         })}

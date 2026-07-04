@@ -42,6 +42,25 @@ fn b64(s: &[u8]) -> String {
 }
 
 #[test]
+fn delete_folder_requires_cascade_and_deletes_subtree() {
+    let (conn, store, cfg) = setup();
+    let admin = actor(true, true, "prc_admin", 1);
+    conn.execute("INSERT INTO folders(id,parent_id,name,created_at,updated_at) VALUES('f_parent','f_root','P','0','0')", []).unwrap();
+    conn.execute("INSERT INTO folders(id,parent_id,name,created_at,updated_at) VALUES('f_child','f_parent','C','0','0')", []).unwrap();
+    let id = catalog::create_node(&conn, &cfg, &store, &admin, "f_child", "a.md", &b64(b"# hi")).body["id"].as_str().unwrap().to_string();
+
+    assert_eq!(catalog::delete_folder(&conn, &admin, "f_parent", false).status, 409);
+    assert_eq!(catalog::delete_folder(&conn, &admin, "f_parent", true).status, 200);
+
+    let folders: i64 = conn
+        .query_row("SELECT COUNT(*) FROM folders WHERE id IN ('f_parent','f_child') AND status='active'", [], |r| r.get(0))
+        .unwrap();
+    let node_status: String = conn.query_row("SELECT status FROM nodes WHERE id=?1", params![id], |r| r.get(0)).unwrap();
+    assert_eq!(folders, 0);
+    assert_eq!(node_status, "deleted");
+}
+
+#[test]
 fn route_matrix_authz() {
     let (conn, store, cfg) = setup();
     let admin = actor(true, true, "prc_admin", 1);

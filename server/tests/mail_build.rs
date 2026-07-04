@@ -54,3 +54,47 @@ fn missing_credentials_error() {
     let resend = cfg("[mail]\ntransport='resend'\nfrom_address='x@x.com'\n", &[]);
     assert!(mail::build(&resend.mail).is_err()); // 缺 RESEND_API_KEY
 }
+
+#[test]
+fn production_validate_rejects_insecure_defaults() {
+    let missing_key = cfg("[mail]\ntransport='resend'\nfrom_address='x@x.com'\n", &[("RESEND_API_KEY", "re_test")]);
+    assert!(missing_key.validate().is_err());
+
+    let console = cfg("[mail]\ntransport='console'\n", &[("SHELF_SIGNING_KEY", "0123456789abcdef0123456789abcdef")]);
+    assert!(console.validate().is_err());
+
+    let prod = cfg(
+        "[mail]\ntransport='resend'\nfrom_address='x@x.com'\n",
+        &[("RESEND_API_KEY", "re_test"), ("SHELF_SIGNING_KEY", "0123456789abcdef0123456789abcdef")],
+    );
+    assert!(prod.validate().is_ok());
+}
+
+#[test]
+fn env_overrides_runtime_config_fields() {
+    let cfg = cfg(
+        "[app]\norigin='http://toml.local'\n[lan]\nport=7000\n[mail]\ntransport='resend'\nfrom_address='toml@x.com'\n",
+        &[
+            ("SHELF_APP_ORIGIN", "http://env.local:9090"),
+            ("SHELF_PORT", "9090"),
+            ("SHELF_MAIL_TRANSPORT", "smtp"),
+            ("SHELF_MAIL_FROM_ADDRESS", "env@x.com"),
+            ("SHELF_SMTP_HOST", "smtp.example.com"),
+            ("SHELF_SMTP_PORT", "587"),
+            ("SHELF_SMTP_TLS", "starttls"),
+            ("SHELF_SMTP_USERNAME", "env@x.com"),
+            ("SHELF_SMTP_PASSWORD", "secret"),
+            ("SHELF_SIGNING_KEY", "0123456789abcdef0123456789abcdef"),
+        ],
+    );
+
+    assert_eq!(cfg.app_origin, "http://env.local:9090");
+    assert_eq!(cfg.port, 9090);
+    assert_eq!(cfg.mail.transport, "smtp");
+    assert_eq!(cfg.mail.from_address, "env@x.com");
+    assert_eq!(cfg.mail.smtp_host.as_deref(), Some("smtp.example.com"));
+    assert_eq!(cfg.mail.smtp_port, Some(587));
+    assert_eq!(cfg.mail.smtp_tls.as_deref(), Some("starttls"));
+    assert_eq!(cfg.mail.smtp_username.as_deref(), Some("env@x.com"));
+    assert!(cfg.validate().is_ok());
+}

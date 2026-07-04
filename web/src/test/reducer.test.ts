@@ -63,4 +63,19 @@ describe("store reducer 行为", () => {
     expect(s.db.folders.length).toBe(before + 1);
     expect(s.db.folders.some((f) => f.name === "验收材料")).toBe(true);
   });
+
+  it("删除文件夹确认门禁:删除子树和其中的文件", () => {
+    let s = apply([
+      { t: "selectFolder", id: "f_arch" },
+      { t: "openConfirm", kind: "deleteFolder", id: "f_deliver" },
+      { t: "confirmWord", v: "x" },
+      { t: "doConfirm" },
+    ]);
+    expect(s.db.folders.some((f) => f.id === "f_deliver")).toBe(true);
+
+    s = apply([{ t: "confirmWord", v: "DELETE" }, { t: "doConfirm" }], s);
+    expect(s.db.folders.some((f) => f.id === "f_deliver" || f.id === "f_arch")).toBe(false);
+    expect(s.db.files.some((f) => f.folderId === "f_deliver" || f.folderId === "f_arch")).toBe(false);
+    expect(s.currentFolderId).toBe("f_root");
+  });
 });
