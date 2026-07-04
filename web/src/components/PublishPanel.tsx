@@ -42,7 +42,7 @@ export function PublishPanel() {
   if (!n) return null;
   const link = s.live
     ? s.publishUrl || (n.publish?.slug ? `${window.location.origin}/p/${n.publish.slug}` : "")
-    : `https://shelf.example.com/p/${n.publish?.slug ?? "af-" + n.id.slice(2)}`;
+    : `https://shelf.example.com/p/${n.publish?.slug ?? "sh-" + n.id.slice(2)}`;
 
   return (
     <Modal onClose={() => d({ t: "closePublish" })} width={460} labelledBy="pub-title">

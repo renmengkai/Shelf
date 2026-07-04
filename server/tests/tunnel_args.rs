@@ -6,9 +6,9 @@ fn quick_and_named_args() {
     assert!(q.contains(&"--url".to_string()));
     assert!(q.contains(&"http://127.0.0.1:8080".to_string()));
 
-    let n = tunnel::named_run_args("af-shelf", "/etc/cf/config.yml");
+    let n = tunnel::named_run_args("shelf", "/etc/cf/config.yml");
     assert!(n.contains(&"run".to_string()));
-    assert!(n.contains(&"af-shelf".to_string()));
+    assert!(n.contains(&"shelf".to_string()));
 }
 
 #[test]

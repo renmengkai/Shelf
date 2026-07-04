@@ -497,8 +497,8 @@ GET    /sbx/preview/{token}            # sandbox origin,预览产物 + 断网 CS
 # ── 推荐默认示例:tunnel + Resend(REST API 发信)──
 [mail]
 transport    = "resend"
-from_address = "no-reply@mail.autoforge.example.com"  # 必须是 Resend 已验证域名下的地址
-from_alias   = "AutoForge 查阅"
+from_address = "no-reply@mail.shelf.example.com"  # 必须是 Resend 已验证域名下的地址
+from_alias   = "Shelf 查阅"
 # API Key 走环境变量:RESEND_API_KEY(re_xxx,绝不进 toml/仓库)
 # 可选:webhook_signing_secret 从 env RESEND_WEBHOOK_SECRET,校验回调后写 audit(EMAIL-9)
 ```
@@ -512,15 +512,15 @@ port         = 465                 # 465=SSL(implicit TLS)· 587=STARTTLS
 tls          = "ssl"               # "ssl" | "starttls"
 username     = "shelf@163.com"    # 登录账号(通常=发信邮箱)
 from_address = "shelf@163.com"    # 个人邮箱通常要求 from == username
-from_alias   = "AutoForge 查阅"
+from_alias   = "Shelf 查阅"
 # 密码走环境变量:SHELF_SMTP_PASSWORD(163/QQ=授权码,Gmail=应用专用密码,绝不进 toml)
 ```
 
 ```toml
 # ── 国内收件人更稳 / 大量示例:tunnel + 阿里云 DirectMail ──
 [project]
-name = "AutoForge 交付查阅"
-slug = "autoforge-shelf"
+name = "Shelf 交付查阅"
+slug = "shelf"
 
 [deploy]
 mode = "tunnel"         # "tunnel" | "lan";两者鉴权一致(邮箱+密码),无差异
@@ -537,8 +537,8 @@ magic_ttl        = "15m"           # magic 认证 token TTL(§25.19 EMAIL-*)
 [mail]
 transport     = "aliyun_directmail"   # 生产:阿里云邮件推送;lan/dev 可设 "console"(回显链接)
 region        = "cn-hangzhou"         # DirectMail 地域(如 dm.aliyuncs.com / 对应 region)
-from_address  = "no-reply@mail.autoforge.example.com"  # 已在 DirectMail 验证的发信地址
-from_alias    = "AutoForge 查阅"
+from_address  = "no-reply@mail.shelf.example.com"  # 已在 DirectMail 验证的发信地址
+from_alias    = "Shelf 查阅"
 # ALIYUN_DM_ACCESS_KEY_ID / ALIYUN_DM_ACCESS_KEY_SECRET 从环境变量读
 
 [tunnel]

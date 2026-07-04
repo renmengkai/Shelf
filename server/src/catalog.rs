@@ -332,7 +332,7 @@ pub fn publish(conn: &Connection, cfg: &Config, a: &Actor, id: &str, mode: &str)
         Some(v) => v,
         None => return Resp::err(409, "节点尚无版本"),
     };
-    let slug = node.public_slug.clone().unwrap_or_else(|| format!("af-{}", &auth::new_id("")[1..9]));
+    let slug = node.public_slug.clone().unwrap_or_else(|| format!("sh-{}", &auth::new_id("")[1..9]));
     let t = now().to_string();
     let _ = conn.execute(
         "UPDATE nodes SET visibility='public', public_mode=?1, public_slug=?2, visibility_version=visibility_version+1, revision=revision+1,

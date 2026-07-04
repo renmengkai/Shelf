@@ -1,5 +1,5 @@
 <!--
-  Resend 托管模板「vault」· AutoForge Shelf · 设置登录密码邮件
+  Resend 托管模板「vault」· Shelf · 设置登录密码邮件
   ──────────────────────────────────────────────────────────────
   变量语法：Resend 用三花括号 {{{VARIABLE}}}。
   ⚠️ fallback 不写在 HTML 里（没有 {{{x|"默认"}}} 这种管道语法）——
@@ -8,13 +8,13 @@
 
   本模板用到的变量 / 由谁提供 / 建议 fallback_value：
     {{{magic_link}}}     设置密码链接   ← 由后端 mail.rs 每次发信传入
-                         fallback_value 建议填 AutoForge 登录页 URL（兜底防 422）
+                         fallback_value 建议填 Shelf 登录页 URL（兜底防 422）
     {{{expiry}}}         有效期文案     ← 后端按 magic_ttl_secs 推导（如「15 分钟」）
                          fallback_value：15 分钟
     {{{product_name}}}   产品名         ← 后端不传，纯靠 fallback（运营可在 Resend 改）
-                         fallback_value：AutoForge Shelf
+                         fallback_value：Shelf
     {{{support_email}}}  客服邮箱       ← 同上，fallback_value：support@example.com
-    {{{company_name}}}   公司名（页脚） ← 同上，fallback_value：AutoForge
+    {{{company_name}}}   公司名（页脚） ← 同上，fallback_value：Shelf
 -->
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#f4f5f7;margin:0;padding:0;">
   <tr>

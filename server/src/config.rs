@@ -4,7 +4,7 @@
 use serde::Deserialize;
 
 /// 品牌名缺省值(shelf.toml [app].name 可覆盖)—— 全后端唯一写死处。
-pub const DEFAULT_APP_NAME: &str = "AutoForge · Shelf";
+pub const DEFAULT_APP_NAME: &str = "Shelf";
 
 #[derive(Debug, Clone)]
 pub struct Config {

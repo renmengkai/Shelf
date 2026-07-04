@@ -20,7 +20,7 @@ export const folders: Folder[] = [
 const csvSample =
   "路由,方法,reviewer,admin\n/api/tree,GET,200,200\n/api/nodes/{id}/preview,GET,200,200\n/api/nodes/{id}/download,GET,policy,policy\n/api/nodes,POST,403,200\n/api/nodes/{id}/publish,POST,403,200\n/sbx/preview/{token},GET,403,403";
 
-const mdSample = `# AutoForge 交付说明 v1.1
+const mdSample = `# Shelf 交付说明 v1.1
 
 > 机密 · 仅供指定查阅人查看
 
@@ -36,7 +36,7 @@ const mdSample = `# AutoForge 交付说明 v1.1
 \`shelf doctor routes\` 按路由矩阵逐格发真实请求。`;
 
 const jsonSample = `{
-  "project": "autoforge-shelf",
+  "project": "shelf",
   "deploy": { "mode": "tunnel", "private": true },
   "auth": { "provider": "wechat", "invite_bind": true },
   "download": { "reviewer_default": false, "admin_default": true }
@@ -62,7 +62,7 @@ export const files: FileNode[] = [
     publicMode: "pinned",
     publish: {
       mode: "pinned",
-      slug: "af-deliver-notes",
+      slug: "sh-deliver-notes",
       versionId: "v_7",
       blobSha: "sha256:9f2c4ab1d0e7",
       publishedBy: "林知远",

@@ -26,7 +26,7 @@ describe("api client 请求契约", () => {
     expect((meInit as RequestInit).credentials).toBe("include");
 
     // publish 是 mutation → 带 X-CSRF: TOKEN123
-    const f2 = mockFetch(200, { publicSlug: "af-1", publicUrl: "http://x/p/af-1" });
+    const f2 = mockFetch(200, { publicSlug: "sh-1", publicUrl: "http://x/p/sh-1" });
     vi.stubGlobal("fetch", f2 as unknown as typeof fetch);
     await client.publish("n_1", "pinned");
     const [pubUrl, pubInit] = f2.mock.calls[0];

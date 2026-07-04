@@ -60,7 +60,7 @@ describe("App 集成渲染", () => {
     render(<App />);
     await u.click(screen.getByRole("button", { name: "登录" }));
     await u.click(screen.getByRole("button", { name: "邀请注册" }));
-    await u.type(screen.getByPlaceholderText("you@example.com"), "reviewer@autoforge.dev");
+    await u.type(screen.getByPlaceholderText("you@example.com"), "reviewer@shelf.dev");
     await u.click(screen.getByRole("button", { name: "发送认证邮件" }));
     expect(screen.getByText("认证邮件已发送")).toBeInTheDocument();
     await u.click(screen.getByRole("button", { name: /打开邮件中的链接/ }));

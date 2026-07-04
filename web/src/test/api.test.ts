@@ -92,6 +92,6 @@ describe("§11 public / DELETE 联动 / visibility_version", () => {
     const r = api.remove(db, admin, "n_readme");
     expect(r.ok).toBe(true);
     expect((r as { data: { unpublished: boolean } }).data.unpublished).toBe(true);
-    expect(api.publicNode(db, "af-deliver-notes").ok).toBe(false);
+    expect(api.publicNode(db, "sh-deliver-notes").ok).toBe(false);
   });
 });

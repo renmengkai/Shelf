@@ -187,7 +187,7 @@ export const api = {
     n.publicMode = mode;
     n.publish = {
       mode,
-      slug: n.publish?.slug ?? "af-" + n.id.slice(2),
+      slug: n.publish?.slug ?? "sh-" + n.id.slice(2),
       versionId: n.versionId,
       blobSha: n.blobSha,
       publishedBy: "林知远",

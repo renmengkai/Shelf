@@ -168,7 +168,7 @@ export function initialState(live = LIVE): State {
     mobTreeDrawer: false,
     mobFileMenuId: null,
     mobActions: false,
-    publicSlug: live ? null : "af-deliver-notes",
+    publicSlug: live ? null : "sh-deliver-notes",
     publicState: "exists",
 
     live,

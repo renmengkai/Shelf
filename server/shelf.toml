@@ -1,7 +1,7 @@
 # Shelf · 最小后端配置(非机密项)。机密一律走环境变量 / .env,绝不写这里。
 
 [app]
-# name  = "营养随访系统"             # 品牌名(邮件主题/from_alias 缺省);不填 = "AutoForge · Shelf"。前端对应 web/.env 的 VITE_APP_NAME
+# name  = "营养随访系统"             # 品牌名(邮件主题/from_alias 缺省);不填 = "Shelf"。前端对应 web/.env 的 VITE_APP_NAME
 origin  = "http://localhost:5173"   # 前端地址;magic 链接/CORS/CSRF 都锚在它上面
 # ↑ dev(Vite 分离前端)用 :5173。单文件发行(前端嵌入二进制、由 app 端口同源托管)时改成
 #   "http://localhost:8080"(缺省即此);对外 0.0.0.0/tunnel 时改成实际公开 URL。

@@ -145,7 +145,7 @@ fn seed(cfg: &Config) {
     mkf("f_deliver", Some("f_root"), "交付文档");
     mkf("f_data", Some("f_root"), "数据与报表");
     let b64 = |s: &[u8]| base64::engine::general_purpose::STANDARD.encode(s);
-    let md = "# AutoForge 交付说明\n\n> 机密 · 仅查阅人\n\n## 1. 范围\n本次交付 **本地内核** 与安全预览网关。";
+    let md = "# Shelf 交付说明\n\n> 机密 · 仅查阅人\n\n## 1. 范围\n本次交付 **本地内核** 与安全预览网关。";
     catalog::create_node(&conn, cfg, &store, &admin, "f_deliver", "交付说明.md", &b64(md.as_bytes()));
     catalog::create_node(&conn, cfg, &store, &admin, "f_data", "路由矩阵.csv", &b64(b"route,method,reviewer,admin\n/api/tree,GET,200,200\n/api/nodes,POST,403,200"));
     catalog::create_node(&conn, cfg, &store, &admin, "f_data", "config.json", &b64(b"{\n  \"mode\": \"tunnel\",\n  \"transport\": \"resend\"\n}"));

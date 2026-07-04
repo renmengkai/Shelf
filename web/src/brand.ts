@@ -2,8 +2,8 @@
 // 覆盖方式:构建期环境变量 VITE_APP_NAME(web/.env 或 .env.local)。
 const env = (import.meta as unknown as { env?: Record<string, string> }).env;
 
-/** 品牌名(顶栏 / 登录卡 / 演示项目名),如 "AutoForge · Shelf"。 */
-export const APP_NAME: string = env?.VITE_APP_NAME || "AutoForge · Shelf";
+/** 品牌名(顶栏 / 登录卡 / 演示项目名),如 "Shelf"。 */
+export const APP_NAME: string = env?.VITE_APP_NAME || "Shelf";
 
 /** 去掉间隔点的行文变体,用于句中("由 X 分享")。 */
 export const APP_NAME_PLAIN: string = APP_NAME.replace(/\s*·\s*/g, " ");
