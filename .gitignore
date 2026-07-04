@@ -1,0 +1,23 @@
+# ── Rust ──
+/server/target/
+
+# ── Node / 前端构建产物 ──
+/web/node_modules/
+/web/dist/
+
+# ── 机密与本地环境(绝不提交)──
+**/.env
+!**/.env.example
+
+# ── 运行时数据(SQLite DB / 审计日志 / 上传 blob / 预览产物)──
+/server/.shelf/
+
+# ── dev 日志与临时 ──
+/.start-logs/
+*.log
+*.tmp
+
+# ── 编辑器 / OS ──
+.DS_Store
+.idea/
+.vscode/

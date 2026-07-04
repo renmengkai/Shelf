@@ -1,0 +1,1859 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <style>
+    html,body{margin:0;padding:0;background:#E9EAE6}
+    *{box-sizing:border-box}
+    input,button{font-family:inherit}
+    button{cursor:pointer}
+    ::-webkit-scrollbar{width:10px;height:10px}
+    ::-webkit-scrollbar-thumb{background:#D2D4CE;border-radius:6px;border:2px solid transparent;background-clip:content-box}
+    @keyframes pulse{0%,100%{opacity:.45}50%{opacity:1}}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    @keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  </style>
+</helmet>
+
+<div style="min-height:100vh;display:flex;flex-direction:column;font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;color:#20251F;font-size:13px;-webkit-font-smoothing:antialiased" onClick="{{closeMenus}}">
+
+  <!-- ============ 原型控制条 ============ -->
+  <div style="position:sticky;top:0;z-index:400;background:#161C1A;color:#DCE3DF;display:flex;align-items:center;gap:18px;padding:8px 16px;flex-wrap:wrap;box-shadow:0 1px 0 rgba(0,0,0,.3)">
+    <div style="display:flex;align-items:center;gap:8px">
+      <div style="width:20px;height:20px;border-radius:5px;background:#0E6E66;display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px;font-weight:700">评</div>
+      <span style="font-size:12px;font-weight:600">Shelf · 交互原型</span>
+    </div>
+    <sc-for list="{{chromeGroups}}" as="g" hint-placeholder-count="3">
+      <div style="display:flex;align-items:center;gap:7px">
+        <span style="font-size:11px;color:#7E8B85;letter-spacing:.04em">{{g.label}}</span>
+        <div style="display:flex;background:rgba(255,255,255,.07);border-radius:8px;padding:2px;gap:2px">
+          <sc-for list="{{g.btns}}" as="b" hint-placeholder-count="2">
+            <button onClick="{{b.fn}}" style="border:none;padding:4px 10px;border-radius:6px;font-size:11.5px;background:{{b.bg}};color:{{b.fg}}">{{b.label}}</button>
+          </sc-for>
+        </div>
+      </div>
+    </sc-for>
+    <span style="margin-left:auto;font-size:11px;color:#5E6B66">↑↓ 选择文件 · Esc 关闭浮层</span>
+  </div>
+
+  <!-- ============ 桌面 · 主界面 ============ -->
+  <sc-if value="{{showAppDesk}}" hint-placeholder-val="{{ true }}">
+    <div data-screen-label="桌面-主界面" style="flex:1;display:flex;flex-direction:column;height:calc(100vh - 42px);min-height:620px;min-width:1024px;background:#FBFBF9">
+      <sc-if value="{{openBar}}" hint-placeholder-val="{{ false }}">
+        <div style="flex:none;display:flex;align-items:center;justify-content:center;gap:8px;height:30px;background:#F0EEE4;border-bottom:1px solid #E3E0D2;color:#7A6F4E;font-size:11.5px;letter-spacing:.04em">
+          <svg width="11" height="11" viewBox="0 0 12 12" fill="none"><circle cx="6" cy="6" r="5" stroke="#9A8F6C" stroke-width="1.2"></circle><path d="M6 3.5V6.5L8 7.8" stroke="#9A8F6C" stroke-width="1.2" stroke-linecap="round"></path></svg>
+          只读 · 未鉴权 — 此部署为敞开只读(open=true),仅可浏览与预览
+        </div>
+      </sc-if>
+
+      <!-- 顶栏 -->
+      <div style="height:52px;flex:none;display:flex;align-items:center;gap:12px;padding:0 14px;background:#FFFFFF;border-bottom:1px solid #E8E7E2">
+        <button onClick="{{toggleTree}}" title="折叠文件夹树" style="width:28px;height:28px;border:none;border-radius:6px;background:transparent;display:flex;align-items:center;justify-content:center;color:#6B7168" style-hover="background:#EFF0EB">
+          <svg width="15" height="15" viewBox="0 0 15 15" fill="none"><rect x="1" y="1.5" width="13" height="12" rx="2.5" stroke="#6B7168" stroke-width="1.2"></rect><line x1="5.5" y1="1.5" x2="5.5" y2="13.5" stroke="#6B7168" stroke-width="1.2"></line></svg>
+        </button>
+        <div style="display:flex;align-items:center;gap:8px">
+          <div style="width:24px;height:24px;border-radius:6px;background:#0E6E66;color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700">A</div>
+          <span style="font-size:13.5px;font-weight:600;letter-spacing:.01em">AutoForge · Shelf</span>
+        </div>
+        <div style="width:1px;height:18px;background:#E5E5E0"></div>
+        <div style="display:flex;align-items:center;gap:2px;min-width:0">
+          <sc-for list="{{crumbs}}" as="c" hint-placeholder-count="1">
+            <span style="display:{{c.sepDisp}};color:#B7BCB3;padding:0 3px;font-size:12px">/</span>
+            <span onClick="{{c.fn}}" style="font-size:12.5px;color:{{c.fg}};font-weight:{{c.fw}};cursor:pointer;padding:3px 5px;border-radius:5px;white-space:nowrap" style-hover="background:#F1F2ED">{{c.name}}</span>
+          </sc-for>
+        </div>
+        <div style="flex:1"></div>
+        <div style="position:relative;display:flex;align-items:center">
+          <svg style="position:absolute;left:9px" width="13" height="13" viewBox="0 0 13 13" fill="none"><circle cx="5.6" cy="5.6" r="4.1" stroke="#9AA096" stroke-width="1.3"></circle><line x1="8.9" y1="8.9" x2="12" y2="12" stroke="#9AA096" stroke-width="1.3" stroke-linecap="round"></line></svg>
+          <input value="{{searchQ}}" onChange="{{onSearch}}" placeholder="搜索文件…" style="height:30px;width:210px;border:1px solid #E2E3DD;border-radius:7px;background:#F7F7F4;padding:0 10px 0 28px;font-size:12.5px;color:#20251F;outline:none" style-focus="border:1px solid #0E6E66;background:#fff"></input>
+        </div>
+        <sc-if value="{{isAdmin}}" hint-placeholder-val="{{ false }}">
+          <button onClick="{{startNewFolder}}" style="height:30px;padding:0 12px;border-radius:7px;border:1px solid #DDDED8;background:#fff;color:#3A403A;font-size:12.5px;display:inline-flex;align-items:center;gap:6px" style-hover="background:#F4F5F0">＋ 新建文件夹</button>
+          <button onClick="{{openUpload}}" style="height:30px;padding:0 14px;border-radius:7px;border:1px solid #0E6E66;background:#0E6E66;color:#fff;font-size:12.5px;font-weight:500;display:inline-flex;align-items:center;gap:6px" style-hover="background:#0B5A53">
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M6 8.5V1.5M6 1.5L3 4.5M6 1.5L9 4.5" stroke="#fff" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"></path><path d="M1.5 8.5V10.5H10.5V8.5" stroke="#fff" stroke-width="1.4" stroke-linecap="round"></path></svg>
+            上传
+          </button>
+        </sc-if>
+        <span style="height:22px;display:inline-flex;align-items:center;padding:0 9px;border-radius:11px;background:{{roleBg}};color:{{roleFg}};font-size:11px;font-weight:600;letter-spacing:.03em">{{roleLabel}}</span>
+        <div title="林知远" style="width:27px;height:27px;border-radius:50%;background:#DCE4E1;color:#31564F;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600">林</div>
+      </div>
+
+      <!-- 三栏主体 -->
+      <div style="flex:1;display:flex;min-height:0">
+
+        <!-- 左栏 · 文件夹树 -->
+        <div style="width:{{treeW}};flex:none;overflow:hidden;transition:width .18s ease;background:#F7F7F4;border-right:1px solid #E8E7E2">
+          <div style="width:230px;height:100%;display:flex;flex-direction:column;padding:12px 0 8px">
+            <div style="padding:0 18px 8px;font-size:11px;color:#9AA096;letter-spacing:.08em">文件夹</div>
+            <div style="flex:1;overflow-y:auto;padding:0 8px">
+              <sc-for list="{{treeItems}}" as="t" hint-placeholder-count="5">
+                <div onClick="{{t.sel}}" style="display:flex;align-items:center;gap:5px;padding:{{t.pad}};border-radius:7px;background:{{t.bg}};color:{{t.fg}};font-weight:{{t.fw}};cursor:pointer;margin-bottom:1px;transition:background .12s" style-hover="background:#EDEEE8">
+                  <span onClick="{{t.tgl}}" style="width:14px;height:14px;flex:none;display:flex;align-items:center;justify-content:center;visibility:{{t.chev}};transform:{{t.chevT}};transition:transform .15s">
+                    <svg width="7" height="10" viewBox="0 0 7 10" fill="none"><path d="M1.5 1L5.5 5L1.5 9" stroke="#9AA096" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+                  </span>
+                  <svg width="15" height="13" viewBox="0 0 15 13" fill="none" style="flex:none"><path d="M1 2.8C1 2.1 1.6 1.5 2.3 1.5H5.4L6.9 3.2H12.7C13.4 3.2 14 3.8 14 4.5V10.2C14 10.9 13.4 11.5 12.7 11.5H2.3C1.6 11.5 1 10.9 1 10.2V2.8Z" stroke="{{t.ic}}" stroke-width="1.2" fill="{{t.ifill}}"></path></svg>
+                  <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px">{{t.name}}</span>
+                  <span style="font-size:11px;color:#A9AEA5">{{t.cnt}}</span>
+                </div>
+              </sc-for>
+              <sc-if value="{{newFolder}}" hint-placeholder-val="{{ false }}">
+                <div style="display:flex;align-items:center;gap:6px;padding:5px 8px 5px 27px">
+                  <svg width="15" height="13" viewBox="0 0 15 13" fill="none" style="flex:none"><path d="M1 2.8C1 2.1 1.6 1.5 2.3 1.5H5.4L6.9 3.2H12.7C13.4 3.2 14 3.8 14 4.5V10.2C14 10.9 13.4 11.5 12.7 11.5H2.3C1.6 11.5 1 10.9 1 10.2V2.8Z" stroke="#0E6E66" stroke-width="1.2" fill="#EAF2F0"></path></svg>
+                  <input autoFocus="{{ true }}" value="{{newFolderVal}}" onChange="{{onNewFolderInput}}" onKeyDown="{{newFolderKey}}" onBlur="{{commitNewFolder}}" placeholder="文件夹名称" style="flex:1;min-width:0;height:24px;border:1px solid #0E6E66;border-radius:5px;padding:0 6px;font-size:12px;outline:none;background:#fff"></input>
+                </div>
+              </sc-if>
+            </div>
+            <sc-if value="{{isAdmin}}" hint-placeholder-val="{{ false }}">
+              <div style="padding:8px 12px 2px;border-top:1px solid #ECECe6">
+                <button onClick="{{startNewFolder}}" style="width:100%;height:28px;border:none;border-radius:6px;background:transparent;color:#6B7168;font-size:12px;text-align:left;padding:0 8px" style-hover="background:#EDEEE8">＋ 新建文件夹</button>
+              </div>
+            </sc-if>
+          </div>
+        </div>
+
+        <!-- 中栏 · 文件列表 -->
+        <div style="flex:1;min-width:0;display:flex;flex-direction:column;border-right:1px solid #E8E7E2;background:#FFFFFF">
+          <div style="height:42px;flex:none;display:flex;align-items:baseline;gap:8px;padding:12px 16px 0">
+            <span style="font-size:13.5px;font-weight:600">{{listTitle}}</span>
+            <span style="font-size:11.5px;color:#9AA096">{{listCountText}}</span>
+          </div>
+
+          <sc-if value="{{listNormal}}" hint-placeholder-val="{{ true }}">
+            <div style="display:flex;align-items:center;padding:0 24px;height:30px;font-size:11px;color:#9AA096;border-bottom:1px solid #F0F0EB;letter-spacing:.04em">
+              <span style="flex:1 1 auto;min-width:160px">名称</span><span style="width:76px;flex:none">类型</span><span style="width:92px;flex:none">更新时间</span><span style="width:96px;flex:none">状态</span><span style="width:110px;flex:none;text-align:right">操作</span>
+            </div>
+            <div style="flex:1;overflow-y:auto;padding:4px 8px 24px">
+              <sc-for list="{{listFolders}}" as="d" hint-placeholder-count="1">
+                <div onClick="{{d.open}}" style="display:flex;align-items:center;gap:10px;padding:0 16px 0 8px;height:40px;border-radius:7px;cursor:pointer;transition:background .12s" style-hover="background:#F4F5F1">
+                  <svg width="19" height="16" viewBox="0 0 15 13" fill="none" style="flex:none;margin-left:1px"><path d="M1 2.8C1 2.1 1.6 1.5 2.3 1.5H5.4L6.9 3.2H12.7C13.4 3.2 14 3.8 14 4.5V10.2C14 10.9 13.4 11.5 12.7 11.5H2.3C1.6 11.5 1 10.9 1 10.2V2.8Z" stroke="#8A9088" stroke-width="1.2" fill="#F1F2ED"></path></svg>
+                  <span style="flex:1 1 auto;min-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px">{{d.name}}</span>
+                  <span style="width:76px;flex:none;font-size:12px;color:#83887F">文件夹</span>
+                  <span style="width:92px;flex:none;font-size:12px;color:#83887F">—</span>
+                  <span style="width:96px;flex:none;font-size:12px;color:#B0B5AC">{{d.cnt}} 项</span>
+                  <span style="width:110px;flex:none;text-align:right;color:#C2C6BD;font-size:12px">›</span>
+                </div>
+              </sc-for>
+              <sc-for list="{{listFiles}}" as="i" hint-placeholder-count="4">
+                <div onClick="{{i.sel}}" onMouseEnter="{{i.hov}}" onMouseLeave="{{clearHov}}" style="display:flex;align-items:center;gap:10px;padding:0 16px 0 8px;height:40px;border-radius:7px;background:{{i.bg}};cursor:pointer;transition:background .12s">
+                  <svg width="19" height="19" viewBox="0 0 20 20" fill="none" style="flex:none">
+                    <path d="M4.5 3.2C4.5 2.5 5.1 2 5.8 2H11.8L15.5 5.7V16.8C15.5 17.5 14.9 18 14.2 18H5.8C5.1 18 4.5 17.5 4.5 16.8V3.2Z" stroke="{{i.tc}}" stroke-width="1.2" fill="#FFFFFF"></path>
+                    <path d="M11.8 2V5.7H15.5" stroke="{{i.tc}}" stroke-width="1.1"></path>
+                    <text x="10" y="15" text-anchor="middle" font-size="5.2" font-weight="700" fill="{{i.tc}}" font-family="ui-monospace,Menlo,monospace">{{i.tl}}</text>
+                  </svg>
+                  <span style="flex:1 1 auto;min-width:160px;display:flex;flex-direction:column;justify-content:center;overflow:hidden">
+                    <span style="display:{{i.nameDisp}};overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px">{{i.name}}</span>
+                    <input value="{{renameVal}}" onChange="{{onRenameInput}}" onKeyDown="{{renameKey}}" onBlur="{{commitRename}}" onClick="{{stop}}" style="display:{{i.inputDisp}};height:26px;border:1px solid #0E6E66;border-radius:5px;padding:0 6px;font-size:12.5px;outline:none;max-width:340px"></input>
+                    <span style="display:{{i.locDisp}};font-size:11px;color:#A2A79F">{{i.loc}}</span>
+                  </span>
+                  <span style="width:76px;flex:none;font-size:12px;color:#83887F">{{i.typeName}}</span>
+                  <span style="width:92px;flex:none;font-size:12px;color:#83887F">{{i.updated}}</span>
+                  <span style="width:96px;flex:none;display:flex;gap:4px;flex-wrap:wrap">
+                    <sc-for list="{{i.badges}}" as="bd" hint-placeholder-count="0">
+                      <span onClick="{{bd.fn}}" style="height:18px;display:inline-flex;align-items:center;padding:0 7px;border-radius:9px;background:{{bd.bg}};color:{{bd.fg}};border:1px solid {{bd.bd}};font-size:10.5px;font-weight:500">{{bd.t}}</span>
+                    </sc-for>
+                  </span>
+                  <span style="width:110px;flex:none;display:flex;align-items:center;justify-content:flex-end;gap:1px;opacity:{{i.actOp}};pointer-events:{{i.actPE}};position:relative;transition:opacity .12s">
+                    <button onClick="{{i.copy}}" title="复制链接" style="width:25px;height:25px;border:none;border-radius:6px;background:transparent;display:flex;align-items:center;justify-content:center" style-hover="background:#E9EAE4">
+                      <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5" stroke="#6B7168" stroke-width="1.2"></rect><path d="M8.5 3.5V2.5C8.5 1.7 7.8 1 7 1H2.5C1.7 1 1 1.7 1 2.5V7C1 7.8 1.7 8.5 2.5 8.5H3.5" stroke="#6B7168" stroke-width="1.2"></path></svg>
+                    </button>
+                    <button onClick="{{i.dl}}" title="下载原件" style="width:25px;height:25px;border:none;border-radius:6px;background:transparent;display:{{i.dlDisp}};opacity:{{i.dlOp}};align-items:center;justify-content:center" style-hover="background:#E9EAE4">
+                      <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M6 1.5V8M6 8L3.2 5.2M6 8L8.8 5.2" stroke="#6B7168" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"></path><path d="M1.5 10.5H10.5" stroke="#6B7168" stroke-width="1.3" stroke-linecap="round"></path></svg>
+                    </button>
+                    <sc-if value="{{isAdmin}}" hint-placeholder-val="{{ false }}">
+                      <button onClick="{{i.publish}}" title="发布 / 公开设置" style="width:25px;height:25px;border:none;border-radius:6px;background:transparent;display:flex;align-items:center;justify-content:center" style-hover="background:#E9EAE4">
+                        <svg width="13" height="13" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="5.6" stroke="#6B7168" stroke-width="1.2"></circle><path d="M1.4 7H12.6M7 1.4C5 3.4 5 10.6 7 12.6C9 10.6 9 3.4 7 1.4Z" stroke="#6B7168" stroke-width="1"></path></svg>
+                      </button>
+                      <button onClick="{{i.menu}}" style="width:25px;height:25px;border:none;border-radius:6px;background:transparent;color:#6B7168;font-size:14px;line-height:1" style-hover="background:#E9EAE4">⋯</button>
+                      <div style="display:{{i.menuDisp}};position:absolute;top:28px;right:0;width:178px;background:#fff;border:1px solid #E3E4DE;border-radius:9px;box-shadow:0 10px 28px rgba(20,24,20,.12);padding:4px;z-index:80">
+                        <button onClick="{{i.publish}}" style="width:100%;text-align:left;border:none;background:transparent;padding:7px 10px;border-radius:6px;font-size:12.5px;color:#2A2F29" style-hover="background:#F2F3EE">{{i.pubLabel}}</button>
+                        <button onClick="{{i.toggleAllowDl}}" style="width:100%;text-align:left;border:none;background:transparent;padding:7px 10px;border-radius:6px;font-size:12.5px;color:#2A2F29" style-hover="background:#F2F3EE">{{i.allowDlLabel}}</button>
+                        <div style="height:1px;background:#EFEFEA;margin:3px 6px"></div>
+                        <button onClick="{{i.rename}}" style="width:100%;text-align:left;border:none;background:transparent;padding:7px 10px;border-radius:6px;font-size:12.5px;color:#2A2F29" style-hover="background:#F2F3EE">重命名</button>
+                        <button onClick="{{i.move}}" style="width:100%;text-align:left;border:none;background:transparent;padding:7px 10px;border-radius:6px;font-size:12.5px;color:#2A2F29" style-hover="background:#F2F3EE">移动到…</button>
+                        <button onClick="{{i.replace}}" style="width:100%;text-align:left;border:none;background:transparent;padding:7px 10px;border-radius:6px;font-size:12.5px;color:#2A2F29" style-hover="background:#F2F3EE">替换内容…</button>
+                        <div style="height:1px;background:#EFEFEA;margin:3px 6px"></div>
+                        <button onClick="{{i.del}}" style="width:100%;text-align:left;border:none;background:transparent;padding:7px 10px;border-radius:6px;font-size:12.5px;color:#B3402F" style-hover="background:#FBF0EE">删除</button>
+                      </div>
+                    </sc-if>
+                  </span>
+                </div>
+              </sc-for>
+              <sc-if value="{{listEmpty}}" hint-placeholder-val="{{ false }}">
+                <div style="padding:80px 20px;display:flex;flex-direction:column;align-items:center;gap:10px;color:#9AA096">
+                  <svg width="44" height="38" viewBox="0 0 15 13" fill="none"><path d="M1 2.8C1 2.1 1.6 1.5 2.3 1.5H5.4L6.9 3.2H12.7C13.4 3.2 14 3.8 14 4.5V10.2C14 10.9 13.4 11.5 12.7 11.5H2.3C1.6 11.5 1 10.9 1 10.2V2.8Z" stroke="#C6CAC1" stroke-width="0.9" fill="#F5F6F1"></path></svg>
+                  <div style="font-size:13px;color:#6B7168">{{emptyTitle}}</div>
+                  <div style="font-size:12px">{{emptyDesc}}</div>
+                  <sc-if value="{{emptyUploadBtn}}" hint-placeholder-val="{{ false }}">
+                    <button onClick="{{openUpload}}" style="margin-top:6px;height:30px;padding:0 14px;border-radius:7px;border:1px solid #0E6E66;background:#0E6E66;color:#fff;font-size:12.5px" style-hover="background:#0B5A53">上传文件</button>
+                  </sc-if>
+                </div>
+              </sc-if>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{listLoading}}" hint-placeholder-val="{{ false }}">
+            <div style="flex:1;padding:16px">
+              <div style="display:flex;align-items:center;gap:12px;padding:12px 8px"><div style="width:19px;height:19px;border-radius:5px;background:#E9EAE4;animation:pulse 1.4s ease infinite"></div><div style="height:12px;border-radius:6px;background:#E9EAE4;animation:pulse 1.4s ease infinite;width:42%"></div><div style="flex:1"></div><div style="height:10px;width:70px;border-radius:5px;background:#EFEFEA;animation:pulse 1.4s ease infinite"></div></div>
+              <div style="display:flex;align-items:center;gap:12px;padding:12px 8px"><div style="width:19px;height:19px;border-radius:5px;background:#E9EAE4;animation:pulse 1.4s ease .1s infinite"></div><div style="height:12px;border-radius:6px;background:#E9EAE4;animation:pulse 1.4s ease .1s infinite;width:58%"></div><div style="flex:1"></div><div style="height:10px;width:70px;border-radius:5px;background:#EFEFEA;animation:pulse 1.4s ease .1s infinite"></div></div>
+              <div style="display:flex;align-items:center;gap:12px;padding:12px 8px"><div style="width:19px;height:19px;border-radius:5px;background:#E9EAE4;animation:pulse 1.4s ease .2s infinite"></div><div style="height:12px;border-radius:6px;background:#E9EAE4;animation:pulse 1.4s ease .2s infinite;width:35%"></div><div style="flex:1"></div><div style="height:10px;width:70px;border-radius:5px;background:#EFEFEA;animation:pulse 1.4s ease .2s infinite"></div></div>
+              <div style="display:flex;align-items:center;gap:12px;padding:12px 8px"><div style="width:19px;height:19px;border-radius:5px;background:#E9EAE4;animation:pulse 1.4s ease .3s infinite"></div><div style="height:12px;border-radius:6px;background:#E9EAE4;animation:pulse 1.4s ease .3s infinite;width:50%"></div><div style="flex:1"></div><div style="height:10px;width:70px;border-radius:5px;background:#EFEFEA;animation:pulse 1.4s ease .3s infinite"></div></div>
+              <div style="display:flex;align-items:center;gap:12px;padding:12px 8px"><div style="width:19px;height:19px;border-radius:5px;background:#E9EAE4;animation:pulse 1.4s ease .4s infinite"></div><div style="height:12px;border-radius:6px;background:#E9EAE4;animation:pulse 1.4s ease .4s infinite;width:64%"></div><div style="flex:1"></div><div style="height:10px;width:70px;border-radius:5px;background:#EFEFEA;animation:pulse 1.4s ease .4s infinite"></div></div>
+              <div style="text-align:center;padding-top:18px;font-size:12px;color:#A2A79F">正在加载文件列表…</div>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{listError}}" hint-placeholder-val="{{ false }}">
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#6B7168">
+              <svg width="34" height="34" viewBox="0 0 34 34" fill="none"><circle cx="17" cy="17" r="14" stroke="#C9836F" stroke-width="1.6"></circle><path d="M17 10V18" stroke="#C9836F" stroke-width="1.8" stroke-linecap="round"></path><circle cx="17" cy="23" r="1.4" fill="#C9836F"></circle></svg>
+              <div style="font-size:13.5px;font-weight:600;color:#3A403A">加载失败</div>
+              <div style="font-size:12px;color:#9AA096">网络异常或会话已过期,请重试</div>
+              <button onClick="{{retryLoad}}" style="margin-top:6px;height:30px;padding:0 16px;border-radius:7px;border:1px solid #DDDED8;background:#fff;font-size:12.5px;color:#3A403A" style-hover="background:#F4F5F0">重试</button>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{listForbidden}}" hint-placeholder-val="{{ false }}">
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#6B7168">
+              <svg width="34" height="34" viewBox="0 0 34 34" fill="none"><rect x="8" y="15" width="18" height="13" rx="3" stroke="#9AA096" stroke-width="1.6"></rect><path d="M12 15V11.5C12 8.5 14.2 6 17 6C19.8 6 22 8.5 22 11.5V15" stroke="#9AA096" stroke-width="1.6"></path><circle cx="17" cy="21.5" r="1.8" fill="#9AA096"></circle></svg>
+              <div style="font-size:13.5px;font-weight:600;color:#3A403A">无访问权限</div>
+              <div style="font-size:12px;color:#9AA096;text-align:center;line-height:1.7">你的账号不在本项目查阅名单中<br></br>请联系管理员签发邀请</div>
+              <button onClick="{{goLogin}}" style="margin-top:6px;height:30px;padding:0 16px;border-radius:7px;border:1px solid #DDDED8;background:#fff;font-size:12.5px;color:#3A403A" style-hover="background:#F4F5F0">重新登录</button>
+            </div>
+          </sc-if>
+        </div>
+
+        <!-- 右栏 · 预览面板 -->
+        <div style="width:{{previewW}};flex:none;transition:width .18s ease;display:flex;flex-direction:column;background:#FFFFFF;min-width:0">
+
+          <sc-if value="{{pvNone}}" hint-placeholder-val="{{ false }}">
+            <div style="flex:1;overflow-y:auto;padding:28px 24px">
+              <div style="font-size:11px;color:#9AA096;letter-spacing:.08em;margin-bottom:10px">项目概览</div>
+              <div style="font-size:17px;font-weight:650;letter-spacing:.01em;margin-bottom:6px">AutoForge Shelf</div>
+              <div style="font-size:12px;color:#83887F;line-height:1.7">机密交付物 · 指定查阅人只读查看<br></br>{{statText}}</div>
+              <div style="height:1px;background:#EFEFEA;margin:20px 0 16px"></div>
+              <div style="font-size:11px;color:#9AA096;letter-spacing:.08em;margin-bottom:8px">最近更新</div>
+              <sc-for list="{{recentItems}}" as="r" hint-placeholder-count="3">
+                <div onClick="{{r.sel}}" style="display:flex;align-items:center;gap:9px;padding:8px;border-radius:7px;cursor:pointer" style-hover="background:#F4F5F1">
+                  <svg width="17" height="17" viewBox="0 0 20 20" fill="none" style="flex:none"><path d="M4.5 3.2C4.5 2.5 5.1 2 5.8 2H11.8L15.5 5.7V16.8C15.5 17.5 14.9 18 14.2 18H5.8C5.1 18 4.5 17.5 4.5 16.8V3.2Z" stroke="{{r.tc}}" stroke-width="1.2" fill="#fff"></path><text x="10" y="15" text-anchor="middle" font-size="5.2" font-weight="700" fill="{{r.tc}}" font-family="ui-monospace,Menlo,monospace">{{r.tl}}</text></svg>
+                  <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px">{{r.name}}</span>
+                  <span style="font-size:11px;color:#A2A79F;flex:none">{{r.updated}}</span>
+                </div>
+              </sc-for>
+              <div style="margin-top:22px;padding:12px 14px;border-radius:9px;background:#F7F8F4;border:1px solid #ECECE6;font-size:11.5px;color:#83887F;line-height:1.8">所有预览均在隔离沙箱中渲染,内容无法访问网络。私有文件不进入任何共享缓存。</div>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{pvSome}}" hint-placeholder-val="{{ false }}">
+            <div style="flex:none;padding:11px 14px 10px;border-bottom:1px solid #EEEEE9;display:flex;flex-direction:column;gap:8px">
+              <div style="display:flex;align-items:center;gap:8px">
+                <svg width="18" height="18" viewBox="0 0 20 20" fill="none" style="flex:none"><path d="M4.5 3.2C4.5 2.5 5.1 2 5.8 2H11.8L15.5 5.7V16.8C15.5 17.5 14.9 18 14.2 18H5.8C5.1 18 4.5 17.5 4.5 16.8V3.2Z" stroke="{{pvTc}}" stroke-width="1.2" fill="#fff"></path><text x="10" y="15" text-anchor="middle" font-size="5.2" font-weight="700" fill="{{pvTc}}" font-family="ui-monospace,Menlo,monospace">{{pvTl}}</text></svg>
+                <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;font-weight:600">{{pvName}}</span>
+                <button onClick="{{toggleWide}}" title="拉宽预览" style="width:26px;height:26px;border:none;border-radius:6px;background:transparent;color:#6B7168;display:flex;align-items:center;justify-content:center" style-hover="background:#EFF0EB">
+                  <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M7.5 1H11V4.5M11 1L7 5M4.5 11H1V7.5M1 11L5 7" stroke="#6B7168" stroke-width="1.3" stroke-linecap="round"></path></svg>
+                </button>
+                <button onClick="{{closePreview}}" title="关闭预览" style="width:26px;height:26px;border:none;border-radius:6px;background:transparent;color:#6B7168;font-size:13px" style-hover="background:#EFF0EB">✕</button>
+              </div>
+              <div style="font-size:10.5px;color:#A2A79F;font-family:ui-monospace,Menlo,monospace;padding-left:26px;margin-top:-5px">{{pvVerSha}}</div>
+              <div style="display:flex;align-items:center;gap:6px">
+                <button onClick="{{pvDl}}" title="{{pvDlHint}}" style="display:{{pvDlDisp}};opacity:{{pvDlOp}};align-items:center;height:26px;padding:0 10px;border-radius:6px;border:1px solid #E2E3DD;background:#fff;color:#3A403A;font-size:11.5px" style-hover="background:#F4F5F0">下载原件</button>
+                <button onClick="{{pvCopy}}" style="height:26px;padding:0 10px;border-radius:6px;border:1px solid #E2E3DD;background:#fff;color:#3A403A;font-size:11.5px" style-hover="background:#F4F5F0">复制链接</button>
+                <span style="flex:1"></span>
+                <sc-if value="{{isAdmin}}" hint-placeholder-val="{{ false }}">
+                  <button onClick="{{pvOpenPublish}}" style="height:26px;padding:0 12px;border-radius:6px;border:1px solid #0E6E66;background:#0E6E66;color:#fff;font-size:11.5px;font-weight:500" style-hover="background:#0B5A53">发布…</button>
+                </sc-if>
+              </div>
+              <sc-if value="{{pvPub}}" hint-placeholder-val="{{ false }}">
+                <div style="display:flex;flex-direction:column;gap:5px;padding:7px 10px;border-radius:7px;background:#EAF2F0;border:1px solid #C9DCD7">
+                  <div style="display:flex;align-items:center;gap:8px">
+                    <span style="height:17px;display:inline-flex;align-items:center;padding:0 7px;border-radius:9px;background:#0E6E66;color:#fff;font-size:10px;font-weight:600;flex:none">公开</span>
+                    <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:ui-monospace,Menlo,monospace;font-size:11px;color:#0B5A53">{{pvLink}}</span>
+                    <button onClick="{{pvCopy}}" style="height:22px;padding:0 9px;border-radius:6px;border:none;background:#0E6E66;color:#fff;font-size:11px;flex:none" style-hover="background:#0B5A53">复制</button>
+                  </div>
+                  <div style="font-size:10.5px;color:#4E7A72">{{pvPubMeta}}</div>
+                </div>
+              </sc-if>
+            </div>
+
+            <div style="flex:1;overflow-y:auto;background:#F3F4F0;position:relative">
+              <sc-if value="{{wmOn}}" hint-placeholder-val="{{ false }}">
+                <div style="position:absolute;inset:0;z-index:6;pointer-events:none;overflow:hidden;display:flex;flex-wrap:wrap;align-content:space-around;justify-content:space-around;opacity:.55">
+                  <sc-for list="{{wmItems}}" as="w" hint-placeholder-count="0"><span style="transform:rotate(-24deg);font-size:12px;color:rgba(32,37,31,.14);padding:34px 26px;white-space:nowrap">{{wmText}}</span></sc-for>
+                </div>
+              </sc-if>
+
+              <sc-if value="{{pvReadyAny}}" hint-placeholder-val="{{ false }}">
+                <div style="display:flex;align-items:center;gap:6px;padding:6px 14px;font-size:10.5px;color:#8B9188;border-bottom:1px solid #E9EAE4;background:#F7F8F4"><span style="width:6px;height:6px;border-radius:50%;background:#0E6E66;flex:none"></span>沙箱 iframe · sbx origin · default-src 'none' · 断网 CSP · 失败不回退原件</div>
+              </sc-if>
+
+              <sc-if value="{{pvConv}}" hint-placeholder-val="{{ false }}">
+                <div style="height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:32px">
+                  <div style="width:30px;height:30px;border-radius:50%;border:2.5px solid #DCDED7;border-top-color:#0E6E66;animation:spin .9s linear infinite"></div>
+                  <div style="font-size:13px;font-weight:600;color:#3A403A">预览生成中…</div>
+                  <div style="font-size:12px;color:#9AA096;text-align:center;line-height:1.7">preview_status: converting<br></br>在隔离环境生成预览产物 · 禁网 · 限时</div>
+                </div>
+              </sc-if>
+
+              <sc-if value="{{pvFailed}}" hint-placeholder-val="{{ false }}">
+                <div style="height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:32px">
+                  <svg width="34" height="34" viewBox="0 0 34 34" fill="none"><circle cx="17" cy="17" r="14" stroke="#C9836F" stroke-width="1.6"></circle><path d="M17 10V18" stroke="#C9836F" stroke-width="1.8" stroke-linecap="round"></path><circle cx="17" cy="23" r="1.4" fill="#C9836F"></circle></svg>
+                  <div style="font-size:13.5px;font-weight:600;color:#3A403A">预览生成失败</div>
+                  <div style="font-size:12px;color:#9AA096;text-align:center;line-height:1.7;max-width:280px">{{pvReason}}</div>
+                  <div style="font-size:10.5px;color:#B0B5AC;font-family:ui-monospace,Menlo,monospace">preview_status: failed · 不回退 inline</div>
+                  <div style="display:flex;gap:8px;margin-top:4px">
+                    <sc-if value="{{isAdmin}}" hint-placeholder-val="{{ false }}">
+                      <button onClick="{{pvRetry}}" style="height:30px;padding:0 14px;border-radius:7px;border:1px solid #0E6E66;background:#0E6E66;color:#fff;font-size:12.5px" style-hover="background:#0B5A53">重试生成</button>
+                    </sc-if>
+                    <button onClick="{{pvDl}}" style="display:{{pvDlDisp}};opacity:{{pvDlOp}};align-items:center;height:30px;padding:0 14px;border-radius:7px;border:1px solid #DDDED8;background:#fff;font-size:12.5px;color:#3A403A" style-hover="background:#F4F5F0">下载原件</button>
+                  </div>
+                </div>
+              </sc-if>
+
+              <sc-if value="{{pvUnsafe}}" hint-placeholder-val="{{ false }}">
+                <div style="height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:32px">
+                  <div style="width:46px;height:46px;border-radius:50%;background:#FBEFEA;display:flex;align-items:center;justify-content:center">
+                    <svg width="22" height="20" viewBox="0 0 22 20" fill="none"><path d="M11 1.5L21 18.5H1L11 1.5Z" stroke="#B3402F" stroke-width="1.6" stroke-linejoin="round"></path><path d="M11 8V12.5" stroke="#B3402F" stroke-width="1.8" stroke-linecap="round"></path><circle cx="11" cy="15.5" r="1.3" fill="#B3402F"></circle></svg>
+                  </div>
+                  <div style="font-size:13.5px;font-weight:650;color:#B3402F">此文件被判定为不安全,已禁止预览</div>
+                  <div style="font-size:12px;color:#9AA096;text-align:center;line-height:1.7;max-width:280px">{{pvReason}}</div>
+                  <div style="font-size:10.5px;color:#B0B5AC;font-family:ui-monospace,Menlo,monospace">preview_status: unsafe</div>
+                  <sc-if value="{{isAdmin}}" hint-placeholder-val="{{ false }}">
+                    <button onClick="{{pvDl}}" style="margin-top:4px;height:30px;padding:0 14px;border-radius:7px;border:1px solid #B3402F;background:#fff;color:#B3402F;font-size:12.5px" style-hover="background:#FBF0EE">隔离下载(仅管理员)</button>
+                  </sc-if>
+                </div>
+              </sc-if>
+
+              <sc-if value="{{pvUnsupported}}" hint-placeholder-val="{{ false }}">
+                <div style="height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:32px">
+                  <svg width="34" height="34" viewBox="0 0 34 34" fill="none"><rect x="6" y="4" width="22" height="26" rx="3" stroke="#B7BCB3" stroke-width="1.5"></rect><path d="M11 12H23M11 17H23M11 22H18" stroke="#B7BCB3" stroke-width="1.4" stroke-linecap="round"></path></svg>
+                  <div style="font-size:13.5px;font-weight:600;color:#3A403A">暂不支持此类型预览</div>
+                  <div style="font-size:12px;color:#9AA096;text-align:center;line-height:1.7">v1 不含视频转换;可下载原件本地查看</div>
+                  <div style="font-size:10.5px;color:#B0B5AC;font-family:ui-monospace,Menlo,monospace">preview_status: unsupported</div>
+                  <button onClick="{{pvDl}}" style="display:{{pvDlDisp}};opacity:{{pvDlOp}};align-items:center;margin-top:4px;height:30px;padding:0 14px;border-radius:7px;border:1px solid #DDDED8;background:#fff;font-size:12.5px;color:#3A403A" style-hover="background:#F4F5F0">下载原件</button>
+                </div>
+              </sc-if>
+
+              <sc-if value="{{pvDlOnly}}" hint-placeholder-val="{{ false }}">
+                <div style="height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:32px">
+                  <svg width="34" height="34" viewBox="0 0 34 34" fill="none"><path d="M17 6V20M17 20L11 14M17 20L23 14" stroke="#5C635B" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path><path d="M7 24V28H27V24" stroke="#5C635B" stroke-width="1.8" stroke-linecap="round"></path></svg>
+                  <div style="font-size:13.5px;font-weight:600;color:#3A403A">此类型仅提供下载</div>
+                  <div style="font-size:12px;color:#9AA096;text-align:center;line-height:1.7">v1 不在服务端转换 Office 文档<br></br>预览与下载彻底分离,原件永远以附件下发</div>
+                  <div style="font-size:10.5px;color:#B0B5AC;font-family:ui-monospace,Menlo,monospace">preview_status: download_only</div>
+                  <button onClick="{{pvDl}}" style="display:{{pvDlDisp}};opacity:{{pvDlOp}};align-items:center;margin-top:4px;height:32px;padding:0 18px;border-radius:8px;border:1px solid #0E6E66;background:#0E6E66;color:#fff;font-size:12.5px;font-weight:500" style-hover="background:#0B5A53">下载原件</button>
+                </div>
+              </sc-if>
+
+              <sc-if value="{{pvCsv}}" hint-placeholder-val="{{ false }}">
+                <div style="margin:16px;background:#fff;border:1px solid #E3E4DE;border-radius:10px;overflow:hidden;font-size:12px">
+                  <div style="display:flex;background:#F5F6F1;border-bottom:1px solid #E7E8E2;font-size:11px;color:#83887F;font-weight:600"><span style="flex:1.7;padding:8px 12px">路由</span><span style="flex:.6;padding:8px 12px">方法</span><span style="flex:.9;padding:8px 12px">reviewer</span><span style="flex:.9;padding:8px 12px">admin</span></div>
+                  <div style="display:flex;border-bottom:1px solid #F0F0EB"><span style="flex:1.7;padding:8px 12px;font-family:ui-monospace,Menlo,monospace">/api/tree</span><span style="flex:.6;padding:8px 12px;color:#83887F">GET</span><span style="flex:.9;padding:8px 12px;color:#3E7C55">200</span><span style="flex:.9;padding:8px 12px;color:#3E7C55">200</span></div>
+                  <div style="display:flex;border-bottom:1px solid #F0F0EB"><span style="flex:1.7;padding:8px 12px;font-family:ui-monospace,Menlo,monospace">/api/nodes/{id}/preview</span><span style="flex:.6;padding:8px 12px;color:#83887F">GET</span><span style="flex:.9;padding:8px 12px;color:#3E7C55">200</span><span style="flex:.9;padding:8px 12px;color:#3E7C55">200</span></div>
+                  <div style="display:flex;border-bottom:1px solid #F0F0EB"><span style="flex:1.7;padding:8px 12px;font-family:ui-monospace,Menlo,monospace">/api/nodes/{id}/download</span><span style="flex:.6;padding:8px 12px;color:#83887F">GET</span><span style="flex:.9;padding:8px 12px;color:#8A6420">policy</span><span style="flex:.9;padding:8px 12px;color:#8A6420">policy</span></div>
+                  <div style="display:flex;border-bottom:1px solid #F0F0EB"><span style="flex:1.7;padding:8px 12px;font-family:ui-monospace,Menlo,monospace">/api/nodes</span><span style="flex:.6;padding:8px 12px;color:#83887F">POST</span><span style="flex:.9;padding:8px 12px;color:#B3402F">403</span><span style="flex:.9;padding:8px 12px;color:#3E7C55">200</span></div>
+                  <div style="display:flex;border-bottom:1px solid #F0F0EB"><span style="flex:1.7;padding:8px 12px;font-family:ui-monospace,Menlo,monospace">/api/nodes/{id}/publish</span><span style="flex:.6;padding:8px 12px;color:#83887F">POST</span><span style="flex:.9;padding:8px 12px;color:#B3402F">403</span><span style="flex:.9;padding:8px 12px;color:#3E7C55">200</span></div>
+                  <div style="display:flex"><span style="flex:1.7;padding:8px 12px;font-family:ui-monospace,Menlo,monospace">/sbx/preview/{token}</span><span style="flex:.6;padding:8px 12px;color:#83887F">GET</span><span style="flex:.9;padding:8px 12px;color:#B3402F">403</span><span style="flex:.9;padding:8px 12px;color:#B3402F">403</span></div>
+                </div>
+                <div style="margin:0 16px;font-size:11px;color:#A2A79F">CSV · 转义表格渲染 · 单元格内容不解释为 HTML</div>
+              </sc-if>
+
+              <sc-if value="{{pvPdf}}" hint-placeholder-val="{{ false }}">
+                <div style="position:sticky;top:0;z-index:7;display:flex;align-items:center;justify-content:center;gap:12px;row-gap:4px;flex-wrap:wrap;white-space:nowrap;padding:7px;background:rgba(243,244,240,.93);backdrop-filter:blur(4px);border-bottom:1px solid #E6E7E1;font-size:12px;color:#5E645C">
+                  <span style="cursor:pointer;padding:2px 6px;border-radius:5px;white-space:nowrap" style-hover="background:#E7E8E2">‹</span>
+                  <span style="white-space:nowrap">第 1 / 24 页</span>
+                  <span style="cursor:pointer;padding:2px 6px;border-radius:5px" style-hover="background:#E7E8E2">›</span>
+                  <span style="width:1px;height:14px;background:#DDDED8"></span>
+                  <span style="cursor:pointer;padding:2px 7px;border-radius:5px" style-hover="background:#E7E8E2">−</span>
+                  <span>100%</span>
+                  <span style="cursor:pointer;padding:2px 7px;border-radius:5px" style-hover="background:#E7E8E2">＋</span>
+                  <span style="width:1px;height:14px;background:#DDDED8"></span>
+                  <span style="cursor:pointer;padding:2px 6px;border-radius:5px" style-hover="background:#E7E8E2">适应宽度</span>
+                </div>
+                <sc-if value="{{pvDocNote}}" hint-placeholder-val="{{ false }}">
+                  <div style="margin:10px 16px 0;padding:7px 11px;border-radius:7px;background:#FDF8EC;border:1px solid #EFE3C2;font-size:11.5px;color:#7A6427">原件为 Office 文档,已在摄入时自动转换为 PDF 预览;下载仍为原始文件。</div>
+                </sc-if>
+                <div style="padding:16px;display:flex;flex-direction:column;gap:16px;align-items:center">
+                  <div style="width:min(94%,560px);background:#fff;border:1px solid #E3E4DE;box-shadow:0 2px 10px rgba(20,24,20,.05);padding:44px 48px;min-height:600px">
+                    <div style="font-size:10px;color:#B3402F;letter-spacing:.14em;margin-bottom:26px">机密 · 仅限查阅</div>
+                    <div style="font-size:19px;font-weight:700;line-height:1.45;margin-bottom:8px">{{pvDocTitle}}</div>
+                    <div style="font-size:11px;color:#9AA096;margin-bottom:28px">AutoForge 项目组 · 2026-07-02 · 版本 v2.1</div>
+                    <div style="height:9px;background:#EDEEE9;border-radius:4px;margin-bottom:9px;width:96%"></div>
+                    <div style="height:9px;background:#EDEEE9;border-radius:4px;margin-bottom:9px;width:88%"></div>
+                    <div style="height:9px;background:#EDEEE9;border-radius:4px;margin-bottom:9px;width:93%"></div>
+                    <div style="height:9px;background:#EDEEE9;border-radius:4px;margin-bottom:24px;width:62%"></div>
+                    <div style="border:1px dashed #CFD2C9;border-radius:8px;height:150px;display:flex;align-items:center;justify-content:center;color:#A2A79F;font-size:11.5px;margin-bottom:24px">架构示意图(占位)</div>
+                    <div style="height:9px;background:#EDEEE9;border-radius:4px;margin-bottom:9px;width:90%"></div>
+                    <div style="height:9px;background:#EDEEE9;border-radius:4px;margin-bottom:9px;width:95%"></div>
+                    <div style="height:9px;background:#EDEEE9;border-radius:4px;width:41%"></div>
+                  </div>
+                  <div style="width:min(94%,560px);background:#fff;border:1px solid #E3E4DE;box-shadow:0 2px 10px rgba(20,24,20,.05);padding:44px 48px;min-height:320px">
+                    <div style="height:9px;background:#EDEEE9;border-radius:4px;margin-bottom:9px;width:92%"></div>
+                    <div style="height:9px;background:#EDEEE9;border-radius:4px;margin-bottom:20px;width:70%"></div>
+                    <div style="border:1px solid #E7E8E2;border-radius:6px;overflow:hidden;margin-bottom:20px">
+                      <div style="display:flex;background:#F5F6F1;border-bottom:1px solid #E7E8E2"><span style="flex:1;padding:8px 10px;font-size:10.5px;color:#83887F">模块</span><span style="flex:1;padding:8px 10px;font-size:10.5px;color:#83887F">责任人</span><span style="flex:1;padding:8px 10px;font-size:10.5px;color:#83887F">状态</span></div>
+                      <div style="display:flex;border-bottom:1px solid #F0F0EB"><span style="flex:1;padding:8px 10px"><span style="display:inline-block;height:8px;width:70%;background:#EDEEE9;border-radius:4px"></span></span><span style="flex:1;padding:8px 10px"><span style="display:inline-block;height:8px;width:45%;background:#EDEEE9;border-radius:4px"></span></span><span style="flex:1;padding:8px 10px"><span style="display:inline-block;height:8px;width:55%;background:#EDEEE9;border-radius:4px"></span></span></div>
+                      <div style="display:flex"><span style="flex:1;padding:8px 10px"><span style="display:inline-block;height:8px;width:60%;background:#EDEEE9;border-radius:4px"></span></span><span style="flex:1;padding:8px 10px"><span style="display:inline-block;height:8px;width:50%;background:#EDEEE9;border-radius:4px"></span></span><span style="flex:1;padding:8px 10px"><span style="display:inline-block;height:8px;width:40%;background:#EDEEE9;border-radius:4px"></span></span></div>
+                    </div>
+                    <div style="height:9px;background:#EDEEE9;border-radius:4px;margin-bottom:9px;width:85%"></div>
+                    <div style="height:9px;background:#EDEEE9;border-radius:4px;width:52%"></div>
+                  </div>
+                </div>
+              </sc-if>
+
+              <sc-if value="{{pvMd}}" hint-placeholder-val="{{ false }}">
+                <div style="margin:16px;background:#fff;border:1px solid #E3E4DE;border-radius:10px;padding:32px 34px;max-width:640px">
+                  <div style="font-size:20px;font-weight:700;margin-bottom:6px">{{pvDocTitle}}</div>
+                  <div style="font-size:11.5px;color:#9AA096;margin-bottom:22px;padding-bottom:14px;border-bottom:1px solid #F0F0EB">Markdown · 净化后在沙箱中渲染 · 外部链接已中和</div>
+                  <p style="font-size:13.5px;line-height:1.85;margin:0 0 14px;color:#2A2F29">本次查阅覆盖 AutoForge 第二阶段全部交付物。请查阅人在 <strong>7 月 10 日前</strong> 完成查阅,并将意见通过既有渠道反馈给项目组。所有文件仅限在线查看,请勿外传。</p>
+                  <div style="font-size:15px;font-weight:650;margin:20px 0 10px">查阅流程</div>
+                  <ol style="margin:0 0 16px;padding-left:20px;font-size:13.5px;line-height:2;color:#2A2F29">
+                    <li>通过管理员发送的邀请链接完成微信绑定;</li>
+                    <li>按文件夹顺序查阅「查阅文档」与「原型演示」;</li>
+                    <li>重点关注安全边界与部署拓扑两份材料;</li>
+                    <li>会话有效期 8 小时,过期后重新扫码即可。</li>
+                  </ol>
+                  <div style="font-size:15px;font-weight:650;margin:20px 0 10px">环境配置(节选)</div>
+                  <pre style="margin:0 0 16px;padding:14px 16px;border-radius:8px;background:#F5F6F1;border:1px solid #E7E8E2;font-family:ui-monospace,Menlo,monospace;font-size:12px;line-height:1.7;color:#3A403A;overflow-x:auto">[deploy]
+mode = "tunnel"        # 远程可控 + 鉴权
+
+[access]
+provider = "wechat"
+session_duration = "8h"</pre>
+                  <blockquote style="margin:0;padding:10px 16px;border-left:3px solid #0E6E66;background:#F7F8F4;border-radius:0 8px 8px 0;font-size:13px;line-height:1.8;color:#4A504A">本项目内容属机密交付物。预览已禁用外部网络访问;如需引用,请联系项目组获取授权版本。</blockquote>
+                </div>
+              </sc-if>
+
+              <sc-if value="{{pvTxt}}" hint-placeholder-val="{{ false }}">
+                <div style="margin:16px;background:#fff;border:1px solid #E3E4DE;border-radius:10px;padding:22px 0;font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:12px;line-height:2;color:#3A403A;overflow-x:auto">
+                  <div style="display:flex"><span style="width:52px;text-align:right;padding-right:14px;color:#C2C6BD;flex:none">1</span><span>2026-07-02  v2.1  更新总体架构图,拆分预览网关章节</span></div>
+                  <div style="display:flex"><span style="width:52px;text-align:right;padding-right:14px;color:#C2C6BD;flex:none">2</span><span>2026-06-30  v2.0  安全设计收口:双 origin 沙箱 + 断网 CSP</span></div>
+                  <div style="display:flex"><span style="width:52px;text-align:right;padding-right:14px;color:#C2C6BD;flex:none">3</span><span>2026-06-28  v1.4  新增 lan 模式;open=true 显式确认</span></div>
+                  <div style="display:flex"><span style="width:52px;text-align:right;padding-right:14px;color:#C2C6BD;flex:none">4</span><span>2026-06-25  v1.3  公开访问改为 per-node visibility</span></div>
+                  <div style="display:flex"><span style="width:52px;text-align:right;padding-right:14px;color:#C2C6BD;flex:none">5</span><span>2026-06-21  v1.2  微信扫码 + 一次性邀请绑定流程定稿</span></div>
+                  <div style="display:flex"><span style="width:52px;text-align:right;padding-right:14px;color:#C2C6BD;flex:none">6</span><span>2026-06-18  v1.1  存储模型:store 即真相,manifest 即投影</span></div>
+                  <div style="display:flex"><span style="width:52px;text-align:right;padding-right:14px;color:#C2C6BD;flex:none">7</span><span>2026-06-15  v1.0  初版系统设计文档</span></div>
+                </div>
+              </sc-if>
+
+              <sc-if value="{{pvImg}}" hint-placeholder-val="{{ false }}">
+                <div style="padding:24px;display:flex;flex-direction:column;align-items:center;gap:12px">
+                  <div style="width:100%;max-width:520px;background:#fff;border:1px solid #E3E4DE;border-radius:10px;padding:14px">
+                    <div style="aspect-ratio:16/10;border:1px dashed #CFD2C9;border-radius:7px;background:#F1F2ED;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:#A2A79F">
+                      <svg width="30" height="26" viewBox="0 0 30 26" fill="none"><rect x="1" y="1" width="28" height="24" rx="3" stroke="#B7BCB3" stroke-width="1.4"></rect><circle cx="9.5" cy="9" r="2.6" stroke="#B7BCB3" stroke-width="1.4"></circle><path d="M1 19L9 12L15 17L21 11L29 18" stroke="#B7BCB3" stroke-width="1.4" stroke-linejoin="round"></path></svg>
+                      <span style="font-size:11.5px">图片占位 · 接入真实文件后显示原图</span>
+                    </div>
+                  </div>
+                  <div style="display:flex;align-items:center;gap:10px;font-size:12px;color:#83887F">
+                    <span style="cursor:pointer;padding:2px 8px;border-radius:5px;border:1px solid #E2E3DD;background:#fff">−</span>
+                    <span>100%</span>
+                    <span style="cursor:pointer;padding:2px 8px;border-radius:5px;border:1px solid #E2E3DD;background:#fff">＋</span>
+                    <span style="width:1px;height:14px;background:#DDDED8"></span>
+                    <span>PNG · 2880 × 1800 · 1.8 MB</span>
+                  </div>
+                </div>
+              </sc-if>
+
+              <sc-if value="{{pvVideo}}" hint-placeholder-val="{{ false }}">
+                <div style="padding:20px;display:flex;flex-direction:column;align-items:center">
+                  <div style="width:100%;max-width:560px;border-radius:10px;overflow:hidden;background:#14171A;box-shadow:0 4px 18px rgba(10,14,12,.25)">
+                    <div style="aspect-ratio:16/9;display:flex;align-items:center;justify-content:center;position:relative">
+                      <span style="position:absolute;top:12px;left:14px;font-size:11px;color:rgba(255,255,255,.45)">流式播放 · Range 分块</span>
+                      <div style="width:56px;height:56px;border-radius:50%;background:rgba(255,255,255,.14);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;cursor:pointer" style-hover="background:rgba(255,255,255,.24)">
+                        <svg width="18" height="20" viewBox="0 0 18 20" fill="none"><path d="M2 2.2C2 1.2 3.1 0.6 4 1.1L16 9C16.9 9.5 16.9 10.7 16 11.2L4 19C3.1 19.5 2 18.9 2 17.9V2.2Z" fill="#FFFFFF"></path></svg>
+                      </div>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:10px;padding:10px 14px;background:#1B1F22">
+                      <svg width="11" height="13" viewBox="0 0 11 13" fill="none"><path d="M1 1.5L10 6.5L1 11.5V1.5Z" fill="#DDE3DF"></path></svg>
+                      <div style="flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.18);position:relative"><div style="position:absolute;left:0;top:0;bottom:0;width:34%;border-radius:2px;background:#5AA79D"></div><div style="position:absolute;left:34%;top:-3.5px;width:10px;height:10px;border-radius:50%;background:#fff"></div></div>
+                      <span style="font-size:11px;color:#AEB6B1;font-family:ui-monospace,Menlo,monospace">01:47 / 05:12</span>
+                      <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M1.5 4.5H4L7 2V11L4 8.5H1.5V4.5Z" fill="#AEB6B1"></path><path d="M9 4.5C9.8 5 9.8 8 9 8.5" stroke="#AEB6B1" stroke-width="1.2" stroke-linecap="round"></path></svg>
+                      <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M1 4V1H4M8 1H11V4M11 8V11H8M4 11H1V8" stroke="#AEB6B1" stroke-width="1.3" stroke-linecap="round"></path></svg>
+                    </div>
+                  </div>
+                  <div style="margin-top:10px;font-size:11.5px;color:#9AA096">MP4 · 1080p · 214 MB · 大文件不整载入内存</div>
+                </div>
+              </sc-if>
+            </div>
+          </sc-if>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+
+  <!-- ============ 桌面 · 登录页 ============ -->
+  <sc-if value="{{showLoginDesk}}" hint-placeholder-val="{{ false }}">
+    <div data-screen-label="桌面-登录页" style="flex:1;min-height:calc(100vh - 42px);display:flex;align-items:center;justify-content:center;background:#F3F4F1;padding:40px 20px">
+      <div style="width:392px;background:#fff;border:1px solid #E6E6E0;border-radius:14px;box-shadow:0 14px 44px rgba(20,24,20,.07);padding:36px 38px;animation:rise .25s ease">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:26px">
+          <div style="width:34px;height:34px;border-radius:9px;background:#0E6E66;color:#fff;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:700">A</div>
+          <div>
+            <div style="font-size:14px;font-weight:650">AutoForge · Shelf</div>
+            <div style="font-size:11px;color:#9AA096;margin-top:1px">机密交付物 · 仅限受邀查阅人</div>
+          </div>
+        </div>
+        <div style="display:inline-flex;align-items:center;height:22px;padding:0 10px;border-radius:11px;background:#F0F1EE;color:#5C635B;font-size:11px;font-weight:600;margin-bottom:16px;font-family:ui-monospace,Menlo,monospace">{{lgModeTag}}</div>
+        <sc-if value="{{lgWx}}" hint-placeholder-val="{{ true }}">
+          <div style="font-size:16px;font-weight:650;margin-bottom:6px">用微信扫码登录</div>
+          <div style="font-size:12px;color:#83887F;line-height:1.7;margin-bottom:20px">打开管理员发来的一次性邀请链接后,扫码即可完成绑定;之后可直接扫码回访。</div>
+          <div style="display:flex;justify-content:center;margin-bottom:18px">
+            <div style="width:184px;height:184px;border:1px solid #E6E6E0;border-radius:10px;padding:14px;position:relative;background:#fff">
+              <svg width="100%" height="100%" viewBox="0 0 100 100" fill="none">
+                <rect x="2" y="2" width="24" height="24" rx="3" stroke="#3A403A" stroke-width="4"></rect><rect x="9" y="9" width="10" height="10" fill="#3A403A"></rect>
+                <rect x="74" y="2" width="24" height="24" rx="3" stroke="#3A403A" stroke-width="4"></rect><rect x="81" y="9" width="10" height="10" fill="#3A403A"></rect>
+                <rect x="2" y="74" width="24" height="24" rx="3" stroke="#3A403A" stroke-width="4"></rect><rect x="9" y="81" width="10" height="10" fill="#3A403A"></rect>
+                <rect x="36" y="6" width="7" height="7" fill="#4A504A"></rect><rect x="50" y="2" width="7" height="7" fill="#4A504A"></rect><rect x="58" y="14" width="7" height="7" fill="#4A504A"></rect><rect x="40" y="20" width="7" height="7" fill="#4A504A"></rect>
+                <rect x="2" y="38" width="7" height="7" fill="#4A504A"></rect><rect x="14" y="48" width="7" height="7" fill="#4A504A"></rect><rect x="4" y="60" width="7" height="7" fill="#4A504A"></rect><rect x="22" y="60" width="7" height="7" fill="#4A504A"></rect>
+                <rect x="88" y="38" width="7" height="7" fill="#4A504A"></rect><rect x="74" y="44" width="7" height="7" fill="#4A504A"></rect><rect x="90" y="56" width="7" height="7" fill="#4A504A"></rect><rect x="76" y="66" width="7" height="7" fill="#4A504A"></rect>
+                <rect x="38" y="86" width="7" height="7" fill="#4A504A"></rect><rect x="52" y="78" width="7" height="7" fill="#4A504A"></rect><rect x="64" y="90" width="7" height="7" fill="#4A504A"></rect><rect x="58" y="60" width="7" height="7" fill="#4A504A"></rect><rect x="44" y="52" width="7" height="7" fill="#4A504A"></rect><rect x="36" y="66" width="7" height="7" fill="#4A504A"></rect>
+              </svg>
+              <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center">
+                <div style="width:38px;height:38px;border-radius:9px;background:#0AAE60;border:3px solid #fff;box-shadow:0 1px 6px rgba(0,0,0,.12);display:flex;align-items:center;justify-content:center">
+                  <svg width="20" height="17" viewBox="0 0 20 17" fill="none"><ellipse cx="8" cy="6.5" rx="7" ry="5.5" fill="#fff"></ellipse><ellipse cx="13.5" cy="10.5" rx="5.5" ry="4.5" fill="#fff"></ellipse><circle cx="5.5" cy="5.5" r="0.9" fill="#0AAE60"></circle><circle cx="10.5" cy="5.5" r="0.9" fill="#0AAE60"></circle></svg>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div style="text-align:center;font-size:12px;color:#83887F;margin-bottom:22px">二维码占位 · <span onClick="{{goApp}}" style="color:#0E6E66;cursor:pointer;font-weight:500">模拟扫码成功,进入门户 →</span></div>
+        </sc-if>
+        <sc-if value="{{lgLan}}" hint-placeholder-val="{{ false }}">
+          <div style="font-size:16px;font-weight:650;margin-bottom:6px">通过邀请链接登录</div>
+          <div style="font-size:12px;color:#83887F;line-height:1.7;margin-bottom:16px">lan 模式为内网 IP,无备案回调域,不提供微信扫码。打开管理员发来的一次性邀请链接即登录(magic_link),或输入邀请码:</div>
+          <div style="display:flex;gap:8px;margin-bottom:12px">
+            <input placeholder="输入邀请码,如 INV-9F3A-K7QE" style="flex:1;min-width:0;height:38px;border:1px solid #DDDED8;border-radius:9px;padding:0 12px;font-size:12.5px;outline:none;font-family:ui-monospace,Menlo,monospace" style-focus="border:1px solid #0E6E66"></input>
+            <button onClick="{{goAppMagic}}" style="height:38px;padding:0 18px;border-radius:9px;border:1px solid #0E6E66;background:#0E6E66;color:#fff;font-size:13px;font-weight:500;flex:none" style-hover="background:#0B5A53">进入</button>
+          </div>
+          <div style="padding:10px 12px;border-radius:9px;background:#F7F8F4;border:1px solid #ECECE6;font-size:11.5px;color:#83887F;line-height:1.8;margin-bottom:18px">邀请为一次性,链接负责授权;会话、CSRF / Origin、auth_version 撤权机制与 tunnel 模式完全一致。</div>
+        </sc-if>
+        <sc-if value="{{lgOpen}}" hint-placeholder-val="{{ false }}">
+          <div style="font-size:16px;font-weight:650;margin-bottom:6px">敞开只读部署</div>
+          <div style="font-size:12px;color:#83887F;line-height:1.7;margin-bottom:16px">此部署显式配置 <span style="font-family:ui-monospace,Menlo,monospace">[lan] open = true</span>:无需登录,直接进入只读浏览。管理与下载受限控件全部隐藏;内容沙箱隔离照旧,永不豁免。</div>
+          <button onClick="{{goAppOpen}}" style="width:100%;height:40px;border-radius:10px;border:1px solid #E3E0D2;background:#F4F1E4;color:#7A6427;font-size:13.5px;font-weight:600" style-hover="background:#EFEBD6">进入只读浏览(只读 · 未鉴权)</button>
+          <div style="height:18px"></div>
+        </sc-if>
+        <sc-if value="{{lgInvalid}}" hint-placeholder-val="{{ false }}">
+          <div style="padding:20px 18px;border-radius:10px;background:#FBF3EE;border:1px solid #EDD5C7;margin-bottom:20px">
+            <div style="font-size:14px;font-weight:650;color:#8A4A2E;margin-bottom:6px">邀请链接已失效</div>
+            <div style="font-size:12.5px;color:#8A6A57;line-height:1.8">一次性邀请已被使用或已超时。请联系管理员重新签发邀请链接。</div>
+          </div>
+          <button onClick="{{lgReset}}" style="width:100%;height:36px;border-radius:8px;border:1px solid #DDDED8;background:#fff;font-size:13px;color:#3A403A" style-hover="background:#F4F5F0">知道了</button>
+          <div style="height:18px"></div>
+        </sc-if>
+        <sc-if value="{{lgUnauth}}" hint-placeholder-val="{{ false }}">
+          <div style="padding:20px 18px;border-radius:10px;background:#F5F6F1;border:1px solid #E3E4DE;margin-bottom:14px">
+            <div style="font-size:14px;font-weight:650;color:#3A403A;margin-bottom:6px">该微信账号未获授权</div>
+            <div style="font-size:12.5px;color:#6B7168;line-height:1.8">扫码成功,但你不在本项目查阅名单中。可将下方标识发给管理员申请加入:</div>
+            <div style="margin-top:10px;padding:7px 10px;border-radius:6px;background:#fff;border:1px solid #E3E4DE;font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#4A504A">wx_o9F3aK…7Qe(昵称:知远)</div>
+          </div>
+          <button onClick="{{lgReset}}" style="width:100%;height:36px;border-radius:8px;border:1px solid #DDDED8;background:#fff;font-size:13px;color:#3A403A" style-hover="background:#F4F5F0">返回重新扫码</button>
+          <div style="height:18px"></div>
+        </sc-if>
+        <div style="padding-top:16px;border-top:1px solid #F0F0EB;display:flex;justify-content:space-between;font-size:11px;color:#A2A79F">
+          <span>会话有效期 8 小时</span><span>全程 HTTPS · 逐请求源侧验证</span>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+
+  <!-- ============ 桌面 · 公开直链页 ============ -->
+  <sc-if value="{{showPubDesk}}" hint-placeholder-val="{{ false }}">
+    <div data-screen-label="桌面-公开直链" style="flex:1;min-height:calc(100vh - 42px);display:flex;flex-direction:column;background:#F3F4F1">
+      <sc-if value="{{pubExists}}" hint-placeholder-val="{{ true }}">
+        <div style="height:48px;flex:none;display:flex;align-items:center;gap:10px;padding:0 20px;background:#fff;border-bottom:1px solid #E8E7E2">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="5.6" stroke="#0E6E66" stroke-width="1.3"></circle><path d="M1.4 7H12.6M7 1.4C5 3.4 5 10.6 7 12.6C9 10.6 9 3.4 7 1.4Z" stroke="#0E6E66" stroke-width="1.1"></path></svg>
+          <span style="font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{pubName}}</span>
+          <span style="height:17px;display:inline-flex;align-items:center;padding:0 7px;border-radius:9px;background:#EAF2F0;color:#0E6E66;border:1px solid #C9DCD7;font-size:10.5px;font-weight:600">公开</span>
+          <span style="flex:1"></span>
+          <button onClick="{{pubDl}}" style="display:{{pubDlDisp}};align-items:center;height:28px;padding:0 12px;border-radius:7px;border:1px solid #DDDED8;background:#fff;font-size:12px;color:#3A403A" style-hover="background:#F4F5F0">下载原件</button>
+        </div>
+        <div style="flex:1;overflow-y:auto;position:relative">
+          <sc-if value="{{wmOn}}" hint-placeholder-val="{{ false }}">
+            <div style="position:absolute;inset:0;z-index:6;pointer-events:none;overflow:hidden;display:flex;flex-wrap:wrap;align-content:space-around;justify-content:space-around;opacity:.55">
+              <sc-for list="{{wmItems}}" as="w2" hint-placeholder-count="0"><span style="transform:rotate(-24deg);font-size:12px;color:rgba(32,37,31,.14);padding:34px 26px;white-space:nowrap">{{wmText}}</span></sc-for>
+            </div>
+          </sc-if>
+          <div style="padding:28px 16px;display:flex;flex-direction:column;align-items:center;gap:16px">
+            <div style="width:min(94%,680px);background:#fff;border:1px solid #E3E4DE;box-shadow:0 2px 12px rgba(20,24,20,.05);padding:52px 58px;min-height:640px">
+              <div style="font-size:21px;font-weight:700;line-height:1.45;margin-bottom:8px">{{pubDocTitle}}</div>
+              <div style="font-size:11px;color:#9AA096;margin-bottom:30px">AutoForge 项目组 · {{pubMeta}}</div>
+              <div style="height:9px;background:#EDEEE9;border-radius:4px;margin-bottom:9px;width:95%"></div>
+              <div style="height:9px;background:#EDEEE9;border-radius:4px;margin-bottom:9px;width:90%"></div>
+              <div style="height:9px;background:#EDEEE9;border-radius:4px;margin-bottom:9px;width:93%"></div>
+              <div style="height:9px;background:#EDEEE9;border-radius:4px;margin-bottom:26px;width:58%"></div>
+              <div style="border:1px dashed #CFD2C9;border-radius:8px;height:170px;display:flex;align-items:center;justify-content:center;color:#A2A79F;font-size:11.5px;margin-bottom:26px">图表(占位)</div>
+              <div style="height:9px;background:#EDEEE9;border-radius:4px;margin-bottom:9px;width:88%"></div>
+              <div style="height:9px;background:#EDEEE9;border-radius:4px;margin-bottom:9px;width:94%"></div>
+              <div style="height:9px;background:#EDEEE9;border-radius:4px;width:46%"></div>
+            </div>
+          </div>
+        </div>
+        <div style="flex:none;padding:12px;text-align:center;font-size:11.5px;color:#A2A79F;border-top:1px solid #E8E7E2;background:#F7F7F4">由 AutoForge 查阅组分享 · 内容仅供查阅 · 预览在隔离沙箱中渲染</div>
+      </sc-if>
+      <sc-if value="{{pubGone}}" hint-placeholder-val="{{ false }}">
+        <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:#6B7168">
+          <svg width="36" height="36" viewBox="0 0 36 36" fill="none"><circle cx="18" cy="18" r="14.5" stroke="#B7BCB3" stroke-width="1.6"></circle><path d="M12 12L24 24M24 12L12 24" stroke="#B7BCB3" stroke-width="1.6" stroke-linecap="round"></path></svg>
+          <div style="font-size:15px;font-weight:650;color:#3A403A">链接已失效</div>
+          <div style="font-size:12.5px;color:#9AA096;text-align:center;line-height:1.8">该文件的公开访问已被撤销<br></br>如需查看,请联系分享者重新发布</div>
+        </div>
+      </sc-if>
+    </div>
+  </sc-if>
+
+  <!-- ============ 移动端(iPhone 框内) ============ -->
+  <sc-if value="{{isMobile}}" hint-placeholder-val="{{ false }}">
+    <div style="flex:1;display:flex;align-items:center;justify-content:center;padding:30px 16px 40px">
+      <x-import component-from-global-scope="IOSDevice" from="./ios-frame.jsx" hint-size="402px,874px">
+        <div style="height:100%;position:relative;display:flex;flex-direction:column;background:#FBFBF9;font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;color:#20251F;font-size:14px;overflow:hidden">
+
+          <!-- 移动 · 主界面 -->
+          <sc-if value="{{isApp}}" hint-placeholder-val="{{ true }}">
+            <div data-screen-label="移动-主界面" style="height:100%;display:flex;flex-direction:column;position:relative">
+              <div style="flex:none;padding:62px 12px 8px;background:#fff;border-bottom:1px solid #E8E7E2">
+                <div style="display:flex;align-items:center;gap:8px">
+                  <button onClick="{{openDrawer}}" style="width:38px;height:38px;border:none;border-radius:9px;background:transparent;display:flex;align-items:center;justify-content:center" style-hover="background:#EFF0EB">
+                    <svg width="17" height="13" viewBox="0 0 17 13" fill="none"><path d="M1 1.5H16M1 6.5H16M1 11.5H16" stroke="#3A403A" stroke-width="1.5" stroke-linecap="round"></path></svg>
+                  </button>
+                  <div style="flex:1;min-width:0">
+                    <div style="font-size:15.5px;font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{listTitle}}</div>
+                    <div style="font-size:11px;color:#9AA096;margin-top:1px">AutoForge · Shelf · {{roleLabel}}</div>
+                  </div>
+                  <button style="width:38px;height:38px;border:none;border-radius:9px;background:transparent;display:flex;align-items:center;justify-content:center" style-hover="background:#EFF0EB">
+                    <svg width="16" height="16" viewBox="0 0 13 13" fill="none"><circle cx="5.6" cy="5.6" r="4.1" stroke="#3A403A" stroke-width="1.3"></circle><line x1="8.9" y1="8.9" x2="12" y2="12" stroke="#3A403A" stroke-width="1.3" stroke-linecap="round"></line></svg>
+                  </button>
+                  <div style="width:30px;height:30px;border-radius:50%;background:#DCE4E1;color:#31564F;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600">林</div>
+                </div>
+                <sc-if value="{{openBar}}" hint-placeholder-val="{{ false }}">
+                  <div style="display:flex;align-items:center;gap:6px;margin-top:8px;padding:6px 10px;border-radius:8px;background:#F0EEE4;border:1px solid #E3E0D2;color:#7A6F4E;font-size:11.5px">只读 · 未鉴权 — 敞开只读部署,仅浏览与预览</div>
+                </sc-if>
+                <sc-if value="{{mobBackShow}}" hint-placeholder-val="{{ false }}">
+                  <div onClick="{{goBack}}" style="display:flex;align-items:center;gap:5px;padding:8px 6px 4px;color:#0E6E66;font-size:13px;cursor:pointer;min-height:32px">
+                    <span style="font-size:15px">‹</span><span>返回 {{mobBackName}}</span>
+                  </div>
+                </sc-if>
+              </div>
+
+              <div style="flex:1;overflow-y:auto;padding:6px 10px 130px">
+                <sc-for list="{{listFolders}}" as="md1" hint-placeholder-count="1">
+                  <div onClick="{{md1.open}}" style="display:flex;align-items:center;gap:12px;padding:0 10px;height:54px;border-radius:10px;cursor:pointer" style-hover="background:#F2F3EE">
+                    <svg width="22" height="19" viewBox="0 0 15 13" fill="none" style="flex:none"><path d="M1 2.8C1 2.1 1.6 1.5 2.3 1.5H5.4L6.9 3.2H12.7C13.4 3.2 14 3.8 14 4.5V10.2C14 10.9 13.4 11.5 12.7 11.5H2.3C1.6 11.5 1 10.9 1 10.2V2.8Z" stroke="#8A9088" stroke-width="1.2" fill="#F1F2ED"></path></svg>
+                    <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14.5px">{{md1.name}}</span>
+                    <span style="font-size:12px;color:#A2A79F">{{md1.cnt}} 项</span>
+                    <span style="color:#C2C6BD;font-size:15px">›</span>
+                  </div>
+                </sc-for>
+                <sc-for list="{{listFiles}}" as="mf" hint-placeholder-count="4">
+                  <div onClick="{{mf.tap}}" style="display:flex;align-items:center;gap:12px;padding:6px 10px;min-height:56px;border-radius:10px;background:{{mf.bg}};cursor:pointer">
+                    <svg width="23" height="23" viewBox="0 0 20 20" fill="none" style="flex:none"><path d="M4.5 3.2C4.5 2.5 5.1 2 5.8 2H11.8L15.5 5.7V16.8C15.5 17.5 14.9 18 14.2 18H5.8C5.1 18 4.5 17.5 4.5 16.8V3.2Z" stroke="{{mf.tc}}" stroke-width="1.2" fill="#fff"></path><text x="10" y="15" text-anchor="middle" font-size="5.2" font-weight="700" fill="{{mf.tc}}" font-family="ui-monospace,Menlo,monospace">{{mf.tl}}</text></svg>
+                    <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px">
+                      <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px">{{mf.name}}</span>
+                      <span style="font-size:11.5px;color:#9AA096">{{mf.typeName}} · {{mf.updated}}</span>
+                    </span>
+                    <sc-for list="{{mf.badges}}" as="mb" hint-placeholder-count="0">
+                      <span style="height:19px;display:inline-flex;align-items:center;padding:0 7px;border-radius:10px;background:{{mb.bg}};color:{{mb.fg}};border:1px solid {{mb.bd}};font-size:10.5px;font-weight:500;flex:none">{{mb.t}}</span>
+                    </sc-for>
+                    <sc-if value="{{isAdmin}}" hint-placeholder-val="{{ false }}">
+                      <button onClick="{{mf.mops}}" style="width:38px;height:38px;border:none;border-radius:9px;background:transparent;color:#83887F;font-size:17px;flex:none" style-hover="background:#E9EAE4">⋯</button>
+                    </sc-if>
+                  </div>
+                </sc-for>
+                <sc-if value="{{listEmpty}}" hint-placeholder-val="{{ false }}">
+                  <div style="padding:70px 20px;display:flex;flex-direction:column;align-items:center;gap:10px;color:#9AA096">
+                    <svg width="42" height="36" viewBox="0 0 15 13" fill="none"><path d="M1 2.8C1 2.1 1.6 1.5 2.3 1.5H5.4L6.9 3.2H12.7C13.4 3.2 14 3.8 14 4.5V10.2C14 10.9 13.4 11.5 12.7 11.5H2.3C1.6 11.5 1 10.9 1 10.2V2.8Z" stroke="#C6CAC1" stroke-width="0.9" fill="#F5F6F1"></path></svg>
+                    <div style="font-size:13.5px;color:#6B7168">{{emptyTitle}}</div>
+                    <div style="font-size:12px">{{emptyDesc}}</div>
+                  </div>
+                </sc-if>
+              </div>
+
+              <!-- FAB -->
+              <sc-if value="{{isAdmin}}" hint-placeholder-val="{{ false }}">
+                <button onClick="{{openMobActions}}" style="position:absolute;right:18px;bottom:52px;width:52px;height:52px;border-radius:50%;border:none;background:#0E6E66;color:#fff;font-size:24px;box-shadow:0 8px 22px rgba(14,110,102,.4);z-index:20;display:flex;align-items:center;justify-content:center" style-hover="background:#0B5A53">＋</button>
+              </sc-if>
+
+              <!-- 抽屉遮罩 + 抽屉 -->
+              <div onClick="{{closeDrawer}}" style="position:absolute;inset:0;background:rgba(16,20,18,.4);opacity:{{dimOp}};pointer-events:{{dimPE}};transition:opacity .2s;z-index:28"></div>
+              <div style="position:absolute;top:0;bottom:0;left:0;width:280px;background:#F7F7F4;z-index:30;transform:{{drawerX}};transition:transform .22s ease;box-shadow:8px 0 30px rgba(16,20,18,.12);display:flex;flex-direction:column;padding:66px 0 20px">
+                <div style="padding:0 18px 10px;font-size:11px;color:#9AA096;letter-spacing:.08em">文件夹</div>
+                <div style="flex:1;overflow-y:auto;padding:0 8px">
+                  <sc-for list="{{treeItems}}" as="dt" hint-placeholder-count="5">
+                    <div onClick="{{dt.selM}}" style="display:flex;align-items:center;gap:6px;padding:{{dt.padM}};border-radius:8px;background:{{dt.bg}};color:{{dt.fg}};font-weight:{{dt.fw}};cursor:pointer;margin-bottom:1px;min-height:44px">
+                      <svg width="16" height="14" viewBox="0 0 15 13" fill="none" style="flex:none"><path d="M1 2.8C1 2.1 1.6 1.5 2.3 1.5H5.4L6.9 3.2H12.7C13.4 3.2 14 3.8 14 4.5V10.2C14 10.9 13.4 11.5 12.7 11.5H2.3C1.6 11.5 1 10.9 1 10.2V2.8Z" stroke="{{dt.ic}}" stroke-width="1.2" fill="{{dt.ifill}}"></path></svg>
+                      <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13.5px">{{dt.name}}</span>
+                      <span style="font-size:11px;color:#A9AEA5">{{dt.cnt}}</span>
+                    </div>
+                  </sc-for>
+                </div>
+              </div>
+
+              <!-- 预览全屏 Sheet -->
+              <div style="position:absolute;inset:0;background:#F3F4F0;z-index:34;transform:{{sheetY}};transition:transform .24s ease;display:flex;flex-direction:column">
+                <div style="flex:none;padding:60px 10px 8px;background:#fff;border-bottom:1px solid #E8E7E2;display:flex;align-items:center;gap:6px">
+                  <button onClick="{{closeSheet}}" style="height:38px;padding:0 10px;border:none;border-radius:9px;background:transparent;color:#0E6E66;font-size:14px;display:flex;align-items:center;gap:4px" style-hover="background:#EFF0EB"><span style="font-size:17px">‹</span>返回</button>
+                  <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13.5px;font-weight:600;text-align:center">{{pvName}}</span>
+                  <button onClick="{{openPvMenu}}" style="width:38px;height:38px;border:none;border-radius:9px;background:transparent;color:#3A403A;font-size:17px" style-hover="background:#EFF0EB">⋯</button>
+                </div>
+                <sc-if value="{{pvPubM}}" hint-placeholder-val="{{ false }}">
+                  <div style="flex:none;display:flex;align-items:center;gap:8px;padding:8px 12px;background:#EAF2F0;border-bottom:1px solid #C9DCD7">
+                    <span style="height:17px;display:inline-flex;align-items:center;padding:0 7px;border-radius:9px;background:#0E6E66;color:#fff;font-size:10px;font-weight:600;flex:none">公开</span>
+                    <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:ui-monospace,Menlo,monospace;font-size:11px;color:#0B5A53">{{pvLink}}</span>
+                    <button onClick="{{pvCopy}}" style="height:24px;padding:0 10px;border-radius:6px;border:none;background:#0E6E66;color:#fff;font-size:11px" style-hover="background:#0B5A53">复制</button>
+                  </div>
+                </sc-if>
+                <div style="flex:1;overflow-y:auto;position:relative">
+                  <sc-if value="{{wmOn}}" hint-placeholder-val="{{ false }}">
+                    <div style="position:absolute;inset:0;z-index:6;pointer-events:none;overflow:hidden;display:flex;flex-wrap:wrap;align-content:space-around;justify-content:space-around;opacity:.55">
+                      <sc-for list="{{wmItemsM}}" as="w3" hint-placeholder-count="0"><span style="transform:rotate(-24deg);font-size:11px;color:rgba(32,37,31,.14);padding:30px 20px;white-space:nowrap">{{wmText}}</span></sc-for>
+                    </div>
+                  </sc-if>
+                  <sc-if value="{{pvConv}}" hint-placeholder-val="{{ false }}">
+                    <div style="height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:32px">
+                      <div style="width:28px;height:28px;border-radius:50%;border:2.5px solid #DCDED7;border-top-color:#0E6E66;animation:spin .9s linear infinite"></div>
+                      <div style="font-size:13.5px;font-weight:600;color:#3A403A">预览生成中…</div>
+                      <div style="font-size:12px;color:#9AA096;text-align:center;line-height:1.7">preview_status: converting · 禁网 · 限时</div>
+                    </div>
+                  </sc-if>
+                  <sc-if value="{{pvFailed}}" hint-placeholder-val="{{ false }}">
+                    <div style="height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:28px">
+                      <svg width="30" height="30" viewBox="0 0 34 34" fill="none"><circle cx="17" cy="17" r="14" stroke="#C9836F" stroke-width="1.6"></circle><path d="M17 10V18" stroke="#C9836F" stroke-width="1.8" stroke-linecap="round"></path><circle cx="17" cy="23" r="1.4" fill="#C9836F"></circle></svg>
+                      <div style="font-size:14px;font-weight:600;color:#3A403A">预览生成失败</div>
+                      <div style="font-size:12px;color:#9AA096;text-align:center;line-height:1.7">{{pvReason}}</div>
+                      <div style="display:flex;gap:8px;margin-top:4px">
+                        <sc-if value="{{isAdmin}}" hint-placeholder-val="{{ false }}">
+                          <button onClick="{{pvRetry}}" style="height:38px;padding:0 16px;border-radius:9px;border:1px solid #0E6E66;background:#0E6E66;color:#fff;font-size:13px">重试生成</button>
+                        </sc-if>
+                        <button onClick="{{pvDl}}" style="display:{{pvDlDisp}};opacity:{{pvDlOp}};align-items:center;height:38px;padding:0 16px;border-radius:9px;border:1px solid #DDDED8;background:#fff;font-size:13px;color:#3A403A">下载原件</button>
+                      </div>
+                    </div>
+                  </sc-if>
+                  <sc-if value="{{pvUnsafe}}" hint-placeholder-val="{{ false }}">
+                    <div style="height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:28px">
+                      <div style="width:44px;height:44px;border-radius:50%;background:#FBEFEA;display:flex;align-items:center;justify-content:center">
+                        <svg width="20" height="18" viewBox="0 0 22 20" fill="none"><path d="M11 1.5L21 18.5H1L11 1.5Z" stroke="#B3402F" stroke-width="1.6" stroke-linejoin="round"></path><path d="M11 8V12.5" stroke="#B3402F" stroke-width="1.8" stroke-linecap="round"></path><circle cx="11" cy="15.5" r="1.3" fill="#B3402F"></circle></svg>
+                      </div>
+                      <div style="font-size:13.5px;font-weight:650;color:#B3402F;text-align:center">此文件被判定为不安全<br></br>已禁止预览</div>
+                      <div style="font-size:12px;color:#9AA096;text-align:center;line-height:1.7">{{pvReason}}</div>
+                      <sc-if value="{{isAdmin}}" hint-placeholder-val="{{ false }}">
+                        <button onClick="{{pvDl}}" style="margin-top:4px;height:38px;padding:0 16px;border-radius:9px;border:1px solid #B3402F;background:#fff;color:#B3402F;font-size:13px">隔离下载(仅管理员)</button>
+                      </sc-if>
+                    </div>
+                  </sc-if>
+                  <sc-if value="{{pvUnsupported}}" hint-placeholder-val="{{ false }}">
+                    <div style="height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:28px">
+                      <div style="font-size:14px;font-weight:600;color:#3A403A">暂不支持此类型预览</div>
+                      <div style="font-size:12px;color:#9AA096;text-align:center;line-height:1.7">v1 不含视频转换;可下载原件本地查看</div>
+                      <button onClick="{{pvDl}}" style="display:{{pvDlDisp}};opacity:{{pvDlOp}};align-items:center;margin-top:4px;height:38px;padding:0 16px;border-radius:9px;border:1px solid #DDDED8;background:#fff;font-size:13px;color:#3A403A">下载原件</button>
+                    </div>
+                  </sc-if>
+                  <sc-if value="{{pvDlOnly}}" hint-placeholder-val="{{ false }}">
+                    <div style="height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:28px">
+                      <svg width="30" height="30" viewBox="0 0 34 34" fill="none"><path d="M17 6V20M17 20L11 14M17 20L23 14" stroke="#5C635B" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path><path d="M7 24V28H27V24" stroke="#5C635B" stroke-width="1.8" stroke-linecap="round"></path></svg>
+                      <div style="font-size:14px;font-weight:600;color:#3A403A">此类型仅提供下载</div>
+                      <div style="font-size:12px;color:#9AA096;text-align:center;line-height:1.7">v1 不在服务端转换 Office 文档</div>
+                      <button onClick="{{pvDl}}" style="display:{{pvDlDisp}};opacity:{{pvDlOp}};align-items:center;margin-top:4px;height:40px;padding:0 20px;border-radius:10px;border:1px solid #0E6E66;background:#0E6E66;color:#fff;font-size:13.5px;font-weight:500">下载原件</button>
+                    </div>
+                  </sc-if>
+                  <sc-if value="{{pvCsv}}" hint-placeholder-val="{{ false }}">
+                    <div style="margin:12px;background:#fff;border:1px solid #E3E4DE;border-radius:10px;overflow:hidden;font-size:11px">
+                      <div style="display:flex;background:#F5F6F1;border-bottom:1px solid #E7E8E2;color:#83887F;font-weight:600"><span style="flex:1.6;padding:7px 10px">路由</span><span style="flex:.5;padding:7px 10px">方法</span><span style="flex:.7;padding:7px 10px">reviewer</span><span style="flex:.7;padding:7px 10px">admin</span></div>
+                      <div style="display:flex;border-bottom:1px solid #F0F0EB"><span style="flex:1.6;padding:7px 10px;font-family:ui-monospace,Menlo,monospace">/api/tree</span><span style="flex:.5;padding:7px 10px;color:#83887F">GET</span><span style="flex:.7;padding:7px 10px;color:#3E7C55">200</span><span style="flex:.7;padding:7px 10px;color:#3E7C55">200</span></div>
+                      <div style="display:flex;border-bottom:1px solid #F0F0EB"><span style="flex:1.6;padding:7px 10px;font-family:ui-monospace,Menlo,monospace">/api/nodes</span><span style="flex:.5;padding:7px 10px;color:#83887F">POST</span><span style="flex:.7;padding:7px 10px;color:#B3402F">403</span><span style="flex:.7;padding:7px 10px;color:#3E7C55">200</span></div>
+                      <div style="display:flex"><span style="flex:1.6;padding:7px 10px;font-family:ui-monospace,Menlo,monospace">/sbx/preview/{token}</span><span style="flex:.5;padding:7px 10px;color:#83887F">GET</span><span style="flex:.7;padding:7px 10px;color:#B3402F">403</span><span style="flex:.7;padding:7px 10px;color:#B3402F">403</span></div>
+                    </div>
+                  </sc-if>
+                  <sc-if value="{{pvPdf}}" hint-placeholder-val="{{ false }}">
+                    <div style="position:sticky;top:0;z-index:7;display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;white-space:nowrap;padding:7px;background:rgba(243,244,240,.93);border-bottom:1px solid #E6E7E1;font-size:12px;color:#5E645C">‹ <span style="white-space:nowrap">第 1 / 24 页</span> › <span style="width:1px;height:13px;background:#DDDED8"></span> − <span>100%</span> ＋</div>
+                    <div style="padding:14px;display:flex;flex-direction:column;gap:14px;align-items:center">
+                      <div style="width:100%;background:#fff;border:1px solid #E3E4DE;box-shadow:0 2px 10px rgba(20,24,20,.05);padding:28px 26px;min-height:440px">
+                        <div style="font-size:9.5px;color:#B3402F;letter-spacing:.14em;margin-bottom:18px">机密 · 仅限查阅</div>
+                        <div style="font-size:16px;font-weight:700;line-height:1.5;margin-bottom:6px">{{pvDocTitle}}</div>
+                        <div style="font-size:10.5px;color:#9AA096;margin-bottom:20px">AutoForge 项目组 · 2026-07-02</div>
+                        <div style="height:8px;background:#EDEEE9;border-radius:4px;margin-bottom:8px;width:96%"></div>
+                        <div style="height:8px;background:#EDEEE9;border-radius:4px;margin-bottom:8px;width:88%"></div>
+                        <div style="height:8px;background:#EDEEE9;border-radius:4px;margin-bottom:18px;width:60%"></div>
+                        <div style="border:1px dashed #CFD2C9;border-radius:8px;height:110px;display:flex;align-items:center;justify-content:center;color:#A2A79F;font-size:11px;margin-bottom:18px">架构示意图(占位)</div>
+                        <div style="height:8px;background:#EDEEE9;border-radius:4px;margin-bottom:8px;width:92%"></div>
+                        <div style="height:8px;background:#EDEEE9;border-radius:4px;width:44%"></div>
+                      </div>
+                    </div>
+                  </sc-if>
+                  <sc-if value="{{pvMd}}" hint-placeholder-val="{{ false }}">
+                    <div style="margin:12px;background:#fff;border:1px solid #E3E4DE;border-radius:10px;padding:22px 20px">
+                      <div style="font-size:17px;font-weight:700;margin-bottom:14px">{{pvDocTitle}}</div>
+                      <p style="font-size:13.5px;line-height:1.85;margin:0 0 12px;color:#2A2F29">本次查阅覆盖 AutoForge 第二阶段全部交付物。请查阅人在 <strong>7 月 10 日前</strong> 完成查阅并反馈意见。</p>
+                      <div style="font-size:14px;font-weight:650;margin:14px 0 8px">查阅流程</div>
+                      <ol style="margin:0 0 12px;padding-left:18px;font-size:13px;line-height:2;color:#2A2F29"><li>通过邀请链接完成微信绑定;</li><li>按文件夹顺序查阅交付材料;</li><li>重点关注安全边界与部署拓扑。</li></ol>
+                      <blockquote style="margin:0;padding:9px 13px;border-left:3px solid #0E6E66;background:#F7F8F4;border-radius:0 8px 8px 0;font-size:12.5px;line-height:1.8;color:#4A504A">本项目内容属机密交付物,请勿外传。</blockquote>
+                    </div>
+                  </sc-if>
+                  <sc-if value="{{pvTxt}}" hint-placeholder-val="{{ false }}">
+                    <div style="margin:12px;background:#fff;border:1px solid #E3E4DE;border-radius:10px;padding:16px 0;font-family:ui-monospace,Menlo,monospace;font-size:11px;line-height:2.1;color:#3A403A;overflow-x:auto">
+                      <div style="display:flex"><span style="width:38px;text-align:right;padding-right:10px;color:#C2C6BD;flex:none">1</span><span>2026-07-02  v2.1  更新总体架构图</span></div>
+                      <div style="display:flex"><span style="width:38px;text-align:right;padding-right:10px;color:#C2C6BD;flex:none">2</span><span>2026-06-30  v2.0  安全设计收口</span></div>
+                      <div style="display:flex"><span style="width:38px;text-align:right;padding-right:10px;color:#C2C6BD;flex:none">3</span><span>2026-06-28  v1.4  新增 lan 模式</span></div>
+                      <div style="display:flex"><span style="width:38px;text-align:right;padding-right:10px;color:#C2C6BD;flex:none">4</span><span>2026-06-25  v1.3  per-node visibility</span></div>
+                      <div style="display:flex"><span style="width:38px;text-align:right;padding-right:10px;color:#C2C6BD;flex:none">5</span><span>2026-06-15  v1.0  初版设计文档</span></div>
+                    </div>
+                  </sc-if>
+                  <sc-if value="{{pvImg}}" hint-placeholder-val="{{ false }}">
+                    <div style="padding:16px;display:flex;flex-direction:column;align-items:center;gap:10px">
+                      <div style="width:100%;background:#fff;border:1px solid #E3E4DE;border-radius:10px;padding:10px">
+                        <div style="aspect-ratio:16/10;border:1px dashed #CFD2C9;border-radius:7px;background:#F1F2ED;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:#A2A79F">
+                          <svg width="28" height="24" viewBox="0 0 30 26" fill="none"><rect x="1" y="1" width="28" height="24" rx="3" stroke="#B7BCB3" stroke-width="1.4"></rect><circle cx="9.5" cy="9" r="2.6" stroke="#B7BCB3" stroke-width="1.4"></circle><path d="M1 19L9 12L15 17L21 11L29 18" stroke="#B7BCB3" stroke-width="1.4" stroke-linejoin="round"></path></svg>
+                          <span style="font-size:11px">图片占位</span>
+                        </div>
+                      </div>
+                      <div style="font-size:11.5px;color:#9AA096">PNG · 2880 × 1800 · 双指缩放</div>
+                    </div>
+                  </sc-if>
+                  <sc-if value="{{pvVideo}}" hint-placeholder-val="{{ false }}">
+                    <div style="padding:14px">
+                      <div style="border-radius:10px;overflow:hidden;background:#14171A">
+                        <div style="aspect-ratio:16/9;display:flex;align-items:center;justify-content:center">
+                          <div style="width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,.15);display:flex;align-items:center;justify-content:center"><svg width="16" height="18" viewBox="0 0 18 20" fill="none"><path d="M2 2.2C2 1.2 3.1 0.6 4 1.1L16 9C16.9 9.5 16.9 10.7 16 11.2L4 19C3.1 19.5 2 18.9 2 17.9V2.2Z" fill="#FFFFFF"></path></svg></div>
+                        </div>
+                        <div style="display:flex;align-items:center;gap:9px;padding:9px 12px;background:#1B1F22">
+                          <svg width="10" height="12" viewBox="0 0 11 13" fill="none"><path d="M1 1.5L10 6.5L1 11.5V1.5Z" fill="#DDE3DF"></path></svg>
+                          <div style="flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.18);position:relative"><div style="position:absolute;left:0;top:0;bottom:0;width:34%;border-radius:2px;background:#5AA79D"></div></div>
+                          <span style="font-size:10.5px;color:#AEB6B1;font-family:ui-monospace,Menlo,monospace">01:47 / 05:12</span>
+                        </div>
+                      </div>
+                      <div style="margin-top:8px;text-align:center;font-size:11px;color:#9AA096">下滑或点「返回」关闭预览</div>
+                    </div>
+                  </sc-if>
+                </div>
+              </div>
+
+              <!-- FAB 动作 Sheet -->
+              <div onClick="{{closeMobSheets}}" style="position:absolute;inset:0;background:rgba(16,20,18,.4);opacity:{{mobDimOp}};pointer-events:{{mobDimPE}};transition:opacity .2s;z-index:38"></div>
+              <sc-if value="{{mobActions}}" hint-placeholder-val="{{ false }}">
+                <div style="position:absolute;left:10px;right:10px;bottom:42px;z-index:40;background:#fff;border-radius:14px;box-shadow:0 -6px 30px rgba(16,20,18,.18);padding:8px;animation:rise .2s ease">
+                  <button onClick="{{mobUpload}}" style="width:100%;min-height:48px;border:none;background:transparent;border-radius:10px;font-size:15px;color:#20251F" style-hover="background:#F2F3EE">上传文件</button>
+                  <button onClick="{{mobNewFolder}}" style="width:100%;min-height:48px;border:none;background:transparent;border-radius:10px;font-size:15px;color:#20251F" style-hover="background:#F2F3EE">新建文件夹</button>
+                  <div style="height:1px;background:#EFEFEA;margin:4px 10px"></div>
+                  <button onClick="{{closeMobSheets}}" style="width:100%;min-height:48px;border:none;background:transparent;border-radius:10px;font-size:15px;color:#83887F" style-hover="background:#F2F3EE">取消</button>
+                </div>
+              </sc-if>
+
+              <!-- 文件动作 Sheet -->
+              <sc-if value="{{mobFileMenuOpen}}" hint-placeholder-val="{{ false }}">
+                <div style="position:absolute;left:10px;right:10px;bottom:42px;z-index:40;background:#fff;border-radius:14px;box-shadow:0 -6px 30px rgba(16,20,18,.18);padding:8px;animation:rise .2s ease">
+                  <div style="padding:10px 14px 8px;font-size:12px;color:#9AA096;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-bottom:1px solid #F0F0EB;margin-bottom:4px">{{mobMenuName}}</div>
+                  <sc-if value="{{isAdmin}}" hint-placeholder-val="{{ false }}">
+                    <button onClick="{{mobPub}}" style="width:100%;min-height:48px;border:none;background:transparent;border-radius:10px;font-size:15px;color:#20251F;text-align:left;padding:0 14px" style-hover="background:#F2F3EE">{{mobPubLabel}}</button>
+                  </sc-if>
+                  <button onClick="{{mobCopy}}" style="width:100%;min-height:48px;border:none;background:transparent;border-radius:10px;font-size:15px;color:#20251F;text-align:left;padding:0 14px" style-hover="background:#F2F3EE">复制链接</button>
+                  <button onClick="{{mobDl}}" style="display:{{mobDlDisp}};width:100%;min-height:48px;border:none;background:transparent;border-radius:10px;font-size:15px;color:{{mobDlFg}};text-align:left;padding:0 14px" style-hover="background:#F2F3EE">{{mobDlLabel}}</button>
+                  <sc-if value="{{isAdmin}}" hint-placeholder-val="{{ false }}">
+                    <button onClick="{{mobMove}}" style="width:100%;min-height:48px;border:none;background:transparent;border-radius:10px;font-size:15px;color:#20251F;text-align:left;padding:0 14px" style-hover="background:#F2F3EE">移动到…</button>
+                    <button onClick="{{mobDel}}" style="width:100%;min-height:48px;border:none;background:transparent;border-radius:10px;font-size:15px;color:#B3402F;text-align:left;padding:0 14px" style-hover="background:#FBF0EE">删除</button>
+                  </sc-if>
+                  <div style="height:1px;background:#EFEFEA;margin:4px 10px"></div>
+                  <button onClick="{{closeMobSheets}}" style="width:100%;min-height:48px;border:none;background:transparent;border-radius:10px;font-size:15px;color:#83887F" style-hover="background:#F2F3EE">取消</button>
+                </div>
+              </sc-if>
+
+              <!-- 发布 Sheet(移动) -->
+              <sc-if value="{{pubSheetOpen}}" hint-placeholder-val="{{ false }}">
+                <div onClick="{{closePubModal}}" style="position:absolute;inset:0;background:rgba(16,20,18,.45);z-index:44"></div>
+                <div style="position:absolute;left:0;right:0;bottom:0;z-index:46;background:#fff;border-radius:18px 18px 0 0;box-shadow:0 -8px 34px rgba(16,20,18,.22);padding:14px 16px 46px;animation:rise .22s ease;max-height:82%;overflow-y:auto">
+                  <div style="width:36px;height:4px;border-radius:2px;background:#E0E1DB;margin:0 auto 12px"></div>
+                  <sc-if value="{{pubCfg}}" hint-placeholder-val="{{ true }}">
+                    <div style="font-size:16px;font-weight:650;margin-bottom:6px">发布为公开</div>
+                    <div style="font-size:12px;color:#83887F;margin-bottom:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{pubModalName}}</div>
+                    <div style="font-size:11px;color:#A2A79F;font-family:ui-monospace,Menlo,monospace;margin-bottom:12px">当前版本 {{pubVer}} · {{pubSha}}</div>
+                    <div onClick="{{setPinned}}" style="border:1.5px solid {{pinBd}};background:{{pinBg}};border-radius:11px;padding:11px 13px;margin-bottom:8px;cursor:pointer">
+                      <div style="display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600"><span style="width:14px;height:14px;border-radius:50%;border:1.5px solid {{pinBd}};background:{{pinDot}};box-shadow:inset 0 0 0 3px #fff;flex:none"></span>固定版本 pinned(默认)</div>
+                      <div style="font-size:11.5px;color:#83887F;margin:4px 0 0 22px;line-height:1.6">查阅人始终看到此版本,可追溯</div>
+                    </div>
+                    <div onClick="{{setLatest}}" style="border:1.5px solid {{latBd}};background:{{latBg}};border-radius:11px;padding:11px 13px;margin-bottom:12px;cursor:pointer">
+                      <div style="display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600"><span style="width:14px;height:14px;border-radius:50%;border:1.5px solid {{latBd}};background:{{latDot}};box-shadow:inset 0 0 0 3px #fff;flex:none"></span>最新版本 latest</div>
+                      <div style="font-size:11.5px;color:#83887F;margin:4px 0 0 22px;line-height:1.6">链接不变,始终指向最新版本</div>
+                    </div>
+                    <div style="font-size:12px;color:#8A4A2E;line-height:1.7;margin-bottom:10px">公开后此文件<strong>全网可读</strong>,无需登录。请键入 <strong>PUBLIC</strong> 确认:</div>
+                    <input value="{{pubInput}}" onChange="{{onPubInput}}" placeholder="键入 PUBLIC" style="width:100%;height:42px;border:1px solid #DDDED8;border-radius:10px;padding:0 12px;font-size:14px;outline:none;font-family:ui-monospace,Menlo,monospace;margin-bottom:10px" style-focus="border:1px solid #0E6E66"></input>
+                    <div style="display:flex;gap:8px">
+                      <button onClick="{{closePubModal}}" style="flex:1;height:44px;border-radius:11px;border:1px solid #DDDED8;background:#fff;font-size:14px;color:#3A403A">取消</button>
+                      <button onClick="{{doPublish}}" style="flex:1.4;height:44px;border-radius:11px;border:none;background:{{pubBtnBg}};pointer-events:{{pubBtnPE}};color:#fff;font-size:14px;font-weight:600">确认发布</button>
+                    </div>
+                  </sc-if>
+                  <sc-if value="{{pubDetails}}" hint-placeholder-val="{{ false }}">
+                    <sc-if value="{{pubDoneS}}" hint-placeholder-val="{{ false }}">
+                      <div style="display:flex;align-items:center;gap:8px;padding:9px 12px;border-radius:10px;background:#EAF2F0;border:1px solid #C9DCD7;margin-bottom:10px;font-size:13px;font-weight:600;color:#0B5A53">✓ 已设为公开</div>
+                    </sc-if>
+                    <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+                      <span style="height:18px;display:inline-flex;align-items:center;padding:0 8px;border-radius:10px;background:#0E6E66;color:#fff;font-size:10.5px;font-weight:600">公开</span>
+                      <span style="font-size:15px;font-weight:650">发布详情</span>
+                    </div>
+                    <div style="font-size:12px;color:#83887F;margin-bottom:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{pubModalName}}</div>
+                    <div style="border:1px solid #ECECE6;border-radius:11px;padding:4px 12px;margin-bottom:10px">
+                      <div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #F3F3EE;font-size:12.5px"><span style="color:#9AA096">公开模式</span><span style="font-weight:600">{{pubModeLabel}}</span></div>
+                      <div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #F3F3EE;font-size:12.5px"><span style="color:#9AA096">公开版本</span><span style="font-family:ui-monospace,Menlo,monospace">{{pubVer}}</span></div>
+                      <div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #F3F3EE;font-size:12.5px;gap:10px"><span style="color:#9AA096;flex:none">文件 SHA</span><span onClick="{{copySha}}" style="font-family:ui-monospace,Menlo,monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#0E6E66;cursor:pointer">{{pubSha}} ⧉</span></div>
+                      <div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #F3F3EE;font-size:12.5px"><span style="color:#9AA096">发布人</span><span>{{pubByV}}</span></div>
+                      <div style="display:flex;justify-content:space-between;padding:7px 0;font-size:12.5px"><span style="color:#9AA096">发布时间</span><span>{{pubAtV}}</span></div>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:#EAF2F0;border:1px solid #C9DCD7;margin-bottom:10px">
+                      <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#0B5A53">{{pubModalLink}}</span>
+                      <button onClick="{{copyPubModalLink}}" style="height:28px;padding:0 12px;border-radius:8px;border:none;background:#0E6E66;color:#fff;font-size:12px;flex:none">复制</button>
+                    </div>
+                    <div style="display:flex;gap:8px">
+                      <button onClick="{{startRevoke}}" style="flex:1;height:44px;border-radius:11px;border:1px solid #B3402F;background:#fff;color:#B3402F;font-size:14px">撤销公开</button>
+                      <button onClick="{{closePubModal}}" style="flex:1;height:44px;border-radius:11px;border:1px solid #DDDED8;background:#fff;font-size:14px;color:#3A403A">完成</button>
+                    </div>
+                  </sc-if>
+                  <sc-if value="{{pubRevoke}}" hint-placeholder-val="{{ false }}">
+                    <div style="font-size:16px;font-weight:650;margin-bottom:8px;color:#B3402F">撤销公开?</div>
+                    <div style="font-size:12px;color:#83887F;margin-bottom:8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{pubModalName}}</div>
+                    <div style="font-size:12.5px;color:#6B7168;line-height:1.8;margin-bottom:10px">撤销后旧公开链接<strong>立即失效</strong>(visibility_version 递增,旧 signed token 一并失效)。请键入 <strong>UNPUBLISH</strong> 确认:</div>
+                    <input value="{{pubInput}}" onChange="{{onPubInput}}" placeholder="键入 UNPUBLISH" style="width:100%;height:42px;border:1px solid #DDDED8;border-radius:10px;padding:0 12px;font-size:14px;outline:none;font-family:ui-monospace,Menlo,monospace;margin-bottom:10px" style-focus="border:1px solid #B3402F"></input>
+                    <div style="display:flex;gap:8px">
+                      <button onClick="{{backToDetails}}" style="flex:1;height:44px;border-radius:11px;border:1px solid #DDDED8;background:#fff;font-size:14px;color:#3A403A">返回</button>
+                      <button onClick="{{doRevoke}}" style="flex:1.2;height:44px;border-radius:11px;border:none;background:{{revBtnBg}};pointer-events:{{revBtnPE}};color:#fff;font-size:14px;font-weight:600">确认撤销</button>
+                    </div>
+                  </sc-if>
+                </div>
+              </sc-if>
+
+              <!-- 删除 Sheet(移动) -->
+              <sc-if value="{{delSheetOpen}}" hint-placeholder-val="{{ false }}">
+                <div onClick="{{closeDelModal}}" style="position:absolute;inset:0;background:rgba(16,20,18,.45);z-index:44"></div>
+                <div style="position:absolute;left:0;right:0;bottom:0;z-index:46;background:#fff;border-radius:18px 18px 0 0;box-shadow:0 -8px 34px rgba(16,20,18,.22);padding:14px 16px 46px;animation:rise .22s ease">
+                  <div style="width:36px;height:4px;border-radius:2px;background:#E0E1DB;margin:0 auto 12px"></div>
+                  <div style="font-size:16px;font-weight:650;margin-bottom:8px">删除文件?</div>
+                  <div style="font-size:12px;color:#83887F;margin-bottom:8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{delName}}</div>
+                  <div style="font-size:12.5px;color:#6B7168;line-height:1.8;margin-bottom:10px">删除后查阅人立即不可访问;若已公开,公开链接同时失效。此操作不可恢复。请键入 <strong>DELETE</strong> 或完整文件名确认:</div>
+                  <input value="{{delInput}}" onChange="{{onDelInput}}" placeholder="键入 DELETE" style="width:100%;height:42px;border:1px solid #DDDED8;border-radius:10px;padding:0 12px;font-size:14px;outline:none;font-family:ui-monospace,Menlo,monospace;margin-bottom:10px" style-focus="border:1px solid #B3402F"></input>
+                  <div style="display:flex;gap:8px">
+                    <button onClick="{{closeDelModal}}" style="flex:1;height:44px;border-radius:11px;border:1px solid #DDDED8;background:#fff;font-size:14px;color:#3A403A">取消</button>
+                    <button onClick="{{confirmDelete}}" style="flex:1;height:44px;border-radius:11px;border:none;background:{{delBtnBg}};pointer-events:{{delBtnPE}};color:#fff;font-size:14px;font-weight:600">删除</button>
+                  </div>
+                </div>
+              </sc-if>
+            </div>
+          </sc-if>
+
+          <!-- 移动 · 登录 -->
+          <sc-if value="{{isLogin}}" hint-placeholder-val="{{ false }}">
+            <div data-screen-label="移动-登录页" style="height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px 30px;background:#F7F7F4">
+              <div style="width:52px;height:52px;border-radius:13px;background:#0E6E66;color:#fff;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:700;margin-bottom:16px">A</div>
+              <div style="font-size:18px;font-weight:650;margin-bottom:4px">AutoForge · Shelf</div>
+              <div style="font-size:12.5px;color:#83887F;margin-bottom:10px">机密交付物 · 仅限受邀查阅人</div>
+              <div style="display:inline-flex;align-items:center;height:22px;padding:0 10px;border-radius:11px;background:#F0F1EE;color:#5C635B;font-size:11px;font-weight:600;margin-bottom:26px;font-family:ui-monospace,Menlo,monospace">{{lgModeTag}}</div>
+              <sc-if value="{{lgWx}}" hint-placeholder-val="{{ true }}">
+                <button onClick="{{goApp}}" style="width:100%;height:48px;border:none;border-radius:12px;background:#0AAE60;color:#fff;font-size:15.5px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:9px" style-hover="background:#089A55">
+                  <svg width="21" height="18" viewBox="0 0 20 17" fill="none"><ellipse cx="8" cy="6.5" rx="7" ry="5.5" fill="#fff"></ellipse><ellipse cx="13.5" cy="10.5" rx="5.5" ry="4.5" fill="#fff"></ellipse><circle cx="5.5" cy="5.5" r="0.9" fill="#0AAE60"></circle><circle cx="10.5" cy="5.5" r="0.9" fill="#0AAE60"></circle></svg>
+                  微信一键登录
+                </button>
+                <div style="margin-top:14px;font-size:12px;color:#9AA096;text-align:center;line-height:1.8">已在微信中打开,点击即可授权登录<br></br>打开邀请链接后完成绑定即可回访</div>
+              </sc-if>
+              <sc-if value="{{lgLan}}" hint-placeholder-val="{{ false }}">
+                <input placeholder="输入邀请码" style="width:100%;height:46px;border:1px solid #DDDED8;border-radius:12px;padding:0 14px;font-size:14px;outline:none;font-family:ui-monospace,Menlo,monospace;margin-bottom:10px" style-focus="border:1px solid #0E6E66"></input>
+                <button onClick="{{goAppMagic}}" style="width:100%;height:48px;border:none;border-radius:12px;background:#0E6E66;color:#fff;font-size:15.5px;font-weight:600" style-hover="background:#0B5A53">通过邀请进入</button>
+                <div style="margin-top:12px;font-size:12px;color:#9AA096;text-align:center;line-height:1.8">lan 模式无微信扫码(无备案回调域)<br></br>打开邀请链接即登录 · magic_link</div>
+              </sc-if>
+              <sc-if value="{{lgOpen}}" hint-placeholder-val="{{ false }}">
+                <button onClick="{{goAppOpen}}" style="width:100%;height:48px;border-radius:12px;border:1px solid #E3E0D2;background:#F4F1E4;color:#7A6427;font-size:15px;font-weight:600">进入只读浏览</button>
+                <div style="margin-top:12px;font-size:12px;color:#9AA096;text-align:center;line-height:1.8">敞开只读(open=true)· 无需登录<br></br>仅浏览与预览,沙箱隔离照旧</div>
+              </sc-if>
+              <sc-if value="{{lgInvalid}}" hint-placeholder-val="{{ false }}">
+                <div style="width:100%;padding:18px 16px;border-radius:12px;background:#FBF3EE;border:1px solid #EDD5C7">
+                  <div style="font-size:14.5px;font-weight:650;color:#8A4A2E;margin-bottom:6px">邀请链接已失效</div>
+                  <div style="font-size:12.5px;color:#8A6A57;line-height:1.8">一次性邀请已被使用或超时,请联系管理员重新签发。</div>
+                </div>
+                <button onClick="{{lgReset}}" style="margin-top:14px;width:100%;height:44px;border-radius:11px;border:1px solid #DDDED8;background:#fff;font-size:14px;color:#3A403A">知道了</button>
+              </sc-if>
+              <sc-if value="{{lgUnauth}}" hint-placeholder-val="{{ false }}">
+                <div style="width:100%;padding:18px 16px;border-radius:12px;background:#F5F6F1;border:1px solid #E3E4DE">
+                  <div style="font-size:14.5px;font-weight:650;margin-bottom:6px">该微信账号未获授权</div>
+                  <div style="font-size:12.5px;color:#6B7168;line-height:1.8">你不在本项目查阅名单中,可将标识发给管理员申请:</div>
+                  <div style="margin-top:10px;padding:8px 10px;border-radius:8px;background:#fff;border:1px solid #E3E4DE;font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#4A504A">wx_o9F3aK…7Qe</div>
+                </div>
+                <button onClick="{{lgReset}}" style="margin-top:14px;width:100%;height:44px;border-radius:11px;border:1px solid #DDDED8;background:#fff;font-size:14px;color:#3A403A">返回</button>
+              </sc-if>
+              <div style="margin-top:auto;font-size:11px;color:#A2A79F">会话有效期 8 小时 · 全程加密</div>
+            </div>
+          </sc-if>
+
+          <!-- 移动 · 公开页 -->
+          <sc-if value="{{isPublic}}" hint-placeholder-val="{{ false }}">
+            <div data-screen-label="移动-公开直链" style="height:100%;display:flex;flex-direction:column;background:#F3F4F0">
+              <sc-if value="{{pubExists}}" hint-placeholder-val="{{ true }}">
+                <div style="flex:none;padding:62px 14px 10px;background:#fff;border-bottom:1px solid #E8E7E2;display:flex;align-items:center;gap:8px">
+                  <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13.5px;font-weight:600">{{pubName}}</span>
+                  <span style="height:17px;display:inline-flex;align-items:center;padding:0 7px;border-radius:9px;background:#EAF2F0;color:#0E6E66;border:1px solid #C9DCD7;font-size:10.5px;font-weight:600;flex:none">公开</span>
+                </div>
+                <div style="flex:1;overflow-y:auto;padding:14px">
+                  <div style="background:#fff;border:1px solid #E3E4DE;box-shadow:0 2px 10px rgba(20,24,20,.05);padding:28px 26px;min-height:480px">
+                    <div style="font-size:16px;font-weight:700;line-height:1.5;margin-bottom:6px">{{pubDocTitle}}</div>
+                    <div style="font-size:10.5px;color:#9AA096;margin-bottom:20px;line-height:1.7">AutoForge 项目组 · {{pubMeta}}</div>
+                    <div style="height:8px;background:#EDEEE9;border-radius:4px;margin-bottom:8px;width:95%"></div>
+                    <div style="height:8px;background:#EDEEE9;border-radius:4px;margin-bottom:8px;width:88%"></div>
+                    <div style="height:8px;background:#EDEEE9;border-radius:4px;margin-bottom:18px;width:56%"></div>
+                    <div style="border:1px dashed #CFD2C9;border-radius:8px;height:120px;display:flex;align-items:center;justify-content:center;color:#A2A79F;font-size:11px;margin-bottom:18px">图表(占位)</div>
+                    <div style="height:8px;background:#EDEEE9;border-radius:4px;margin-bottom:8px;width:90%"></div>
+                    <div style="height:8px;background:#EDEEE9;border-radius:4px;width:42%"></div>
+                  </div>
+                </div>
+                <div style="flex:none;padding:10px 10px 46px;text-align:center;font-size:11px;color:#A2A79F;background:#F7F7F4;border-top:1px solid #E8E7E2">由 AutoForge 查阅组分享 · 仅供查阅</div>
+              </sc-if>
+              <sc-if value="{{pubGone}}" hint-placeholder-val="{{ false }}">
+                <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:#6B7168;padding:30px">
+                  <svg width="34" height="34" viewBox="0 0 36 36" fill="none"><circle cx="18" cy="18" r="14.5" stroke="#B7BCB3" stroke-width="1.6"></circle><path d="M12 12L24 24M24 12L12 24" stroke="#B7BCB3" stroke-width="1.6" stroke-linecap="round"></path></svg>
+                  <div style="font-size:15px;font-weight:650;color:#3A403A">链接已失效</div>
+                  <div style="font-size:12.5px;color:#9AA096;text-align:center;line-height:1.8">该文件的公开访问已被撤销</div>
+                </div>
+              </sc-if>
+            </div>
+          </sc-if>
+        </div>
+      </x-import>
+    </div>
+  </sc-if>
+
+  <!-- ============ 弹层:上传 ============ -->
+  <sc-if value="{{uploadOpen}}" hint-placeholder-val="{{ false }}">
+    <div style="position:fixed;inset:0;z-index:500;background:rgba(16,20,18,.45);display:flex;align-items:center;justify-content:center;padding:20px">
+      <div style="width:440px;max-width:100%;background:#fff;border-radius:14px;box-shadow:0 24px 70px rgba(16,20,18,.28);animation:rise .2s ease">
+        <div style="display:flex;align-items:center;padding:16px 18px 0">
+          <span style="font-size:14px;font-weight:650;flex:1">上传文件到「{{listTitle}}」</span>
+          <button onClick="{{closeUpload}}" style="width:26px;height:26px;border:none;border-radius:6px;background:transparent;color:#6B7168;font-size:13px" style-hover="background:#EFF0EB">✕</button>
+        </div>
+        <div style="padding:16px 18px 20px">
+          <sc-if value="{{upIdle}}" hint-placeholder-val="{{ true }}">
+            <div style="border:1.5px dashed #CFD2C9;border-radius:11px;padding:34px 20px;display:flex;flex-direction:column;align-items:center;gap:10px;background:#FBFBF9">
+              <svg width="30" height="30" viewBox="0 0 30 30" fill="none"><path d="M15 20V6M15 6L9 12M15 6L21 12" stroke="#9AA096" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path><path d="M5 21V24.5H25V21" stroke="#9AA096" stroke-width="1.8" stroke-linecap="round"></path></svg>
+              <div style="font-size:13px;color:#4A504A">拖拽文件到此处</div>
+              <div style="font-size:11.5px;color:#A2A79F">或</div>
+              <button onClick="{{startUpload}}" style="height:32px;padding:0 16px;border-radius:8px;border:1px solid #0E6E66;background:#0E6E66;color:#fff;font-size:12.5px;font-weight:500" style-hover="background:#0B5A53">选择文件</button>
+            </div>
+            <div style="margin-top:12px;font-size:11.5px;color:#9AA096;line-height:1.8">v1 在线预览:txt / md / json / yaml / csv / pdf / png / jpg / webp;Office 与视频可上传但仅提供下载。类型按 magic bytes 校验真实类型,不认扩展名。</div>
+          </sc-if>
+          <sc-if value="{{upLoading}}" hint-placeholder-val="{{ false }}">
+            <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
+              <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M4.5 3.2C4.5 2.5 5.1 2 5.8 2H11.8L15.5 5.7V16.8C15.5 17.5 14.9 18 14.2 18H5.8C5.1 18 4.5 17.5 4.5 16.8V3.2Z" stroke="#3E5F9E" stroke-width="1.2" fill="#fff"></path><text x="10" y="15" text-anchor="middle" font-size="5.2" font-weight="700" fill="#3E5F9E" font-family="ui-monospace,Menlo,monospace">DOC</text></svg>
+              <span style="flex:1;font-size:12.5px">补充材料-查阅流程说明.docx</span>
+              <span style="font-size:12px;color:#83887F;font-family:ui-monospace,Menlo,monospace">{{upPctText}}</span>
+            </div>
+            <div style="height:5px;border-radius:3px;background:#EDEEE9;overflow:hidden"><div style="height:100%;border-radius:3px;background:#0E6E66;width:{{upPctW}};transition:width .1s linear"></div></div>
+            <div style="margin-top:10px;font-size:11.5px;color:#9AA096">正在上传…</div>
+          </sc-if>
+          <sc-if value="{{upConv}}" hint-placeholder-val="{{ false }}">
+            <div style="display:flex;flex-direction:column;align-items:center;gap:11px;padding:22px 0">
+              <div style="width:26px;height:26px;border-radius:50%;border:2.5px solid #DCDED7;border-top-color:#0E6E66;animation:spin .9s linear infinite"></div>
+              <div style="font-size:13px;font-weight:600;color:#3A403A">上传完成,正在转换为 PDF 预览…</div>
+              <div style="font-size:11.5px;color:#9AA096">在隔离环境执行 · 禁网 · 限时 · 关闭宏</div>
+            </div>
+          </sc-if>
+          <sc-if value="{{upDone}}" hint-placeholder-val="{{ false }}">
+            <div style="display:flex;flex-direction:column;align-items:center;gap:11px;padding:18px 0 6px">
+              <div style="width:34px;height:34px;border-radius:50%;background:#EAF2F0;display:flex;align-items:center;justify-content:center"><svg width="15" height="12" viewBox="0 0 15 12" fill="none"><path d="M1.5 6L5.5 10L13.5 1.5" stroke="#0E6E66" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg></div>
+              <div style="font-size:13.5px;font-weight:600;color:#3A403A">已上传并生成预览</div>
+              <div style="font-size:11.5px;color:#9AA096">文件已出现在「{{listTitle}}」列表,默认私有</div>
+              <button onClick="{{closeUpload}}" style="margin-top:6px;height:32px;padding:0 20px;border-radius:8px;border:1px solid #0E6E66;background:#0E6E66;color:#fff;font-size:12.5px" style-hover="background:#0B5A53">完成</button>
+            </div>
+          </sc-if>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+
+  <!-- ============ 弹层:发布 ============ -->
+  <sc-if value="{{pubModalOpen}}" hint-placeholder-val="{{ false }}">
+    <div style="position:fixed;inset:0;z-index:500;background:rgba(16,20,18,.45);display:flex;align-items:center;justify-content:center;padding:20px">
+      <div style="width:420px;max-width:100%;background:#fff;border-radius:14px;box-shadow:0 24px 70px rgba(16,20,18,.28);padding:22px 22px 20px;animation:rise .2s ease">
+        <sc-if value="{{pubCfg}}" hint-placeholder-val="{{ true }}">
+          <div style="font-size:15px;font-weight:650;margin-bottom:10px">发布为公开</div>
+          <div style="display:flex;flex-direction:column;gap:3px;padding:9px 11px;border-radius:8px;background:#F7F8F4;border:1px solid #ECECE6;margin-bottom:12px">
+            <span style="font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{pubModalName}}</span>
+            <span style="font-size:11px;color:#A2A79F;font-family:ui-monospace,Menlo,monospace">当前版本 {{pubVer}} · {{pubSha}} <span onClick="{{copySha}}" style="color:#0E6E66;cursor:pointer">⧉ 复制</span></span>
+          </div>
+          <div style="display:flex;gap:8px;margin-bottom:12px">
+            <div onClick="{{setPinned}}" style="flex:1;border:1.5px solid {{pinBd}};background:{{pinBg}};border-radius:10px;padding:10px 12px;cursor:pointer">
+              <div style="display:flex;align-items:center;gap:7px;font-size:12.5px;font-weight:600"><span style="width:13px;height:13px;border-radius:50%;border:1.5px solid {{pinBd}};background:{{pinDot}};box-shadow:inset 0 0 0 2.5px #fff;flex:none"></span>固定版本 pinned</div>
+              <div style="font-size:11px;color:#83887F;margin:4px 0 0 20px;line-height:1.55">查阅人始终看到此版本,可追溯(默认)</div>
+            </div>
+            <div onClick="{{setLatest}}" style="flex:1;border:1.5px solid {{latBd}};background:{{latBg}};border-radius:10px;padding:10px 12px;cursor:pointer">
+              <div style="display:flex;align-items:center;gap:7px;font-size:12.5px;font-weight:600"><span style="width:13px;height:13px;border-radius:50%;border:1.5px solid {{latBd}};background:{{latDot}};box-shadow:inset 0 0 0 2.5px #fff;flex:none"></span>最新版本 latest</div>
+              <div style="font-size:11px;color:#83887F;margin:4px 0 0 20px;line-height:1.55">链接不变,始终指向最新版本</div>
+            </div>
+          </div>
+          <div style="font-size:12px;color:#8A4A2E;line-height:1.8;margin-bottom:8px">公开后此文件<strong>全网可读</strong>,无需登录;预览仍在隔离沙箱中进行。请键入 <strong>PUBLIC</strong> 确认:</div>
+          <input value="{{pubInput}}" onChange="{{onPubInput}}" placeholder="键入 PUBLIC" style="width:100%;height:34px;border:1px solid #DDDED8;border-radius:8px;padding:0 10px;font-size:12.5px;outline:none;font-family:ui-monospace,Menlo,monospace;margin-bottom:14px" style-focus="border:1px solid #0E6E66"></input>
+          <div style="display:flex;justify-content:flex-end;gap:8px">
+            <button onClick="{{closePubModal}}" style="height:32px;padding:0 14px;border-radius:8px;border:1px solid #DDDED8;background:#fff;font-size:12.5px;color:#3A403A" style-hover="background:#F4F5F0">取消</button>
+            <button onClick="{{doPublish}}" style="height:32px;padding:0 16px;border-radius:8px;border:none;background:{{pubBtnBg}};pointer-events:{{pubBtnPE}};color:#fff;font-size:12.5px;font-weight:500">确认发布</button>
+          </div>
+        </sc-if>
+        <sc-if value="{{pubDetails}}" hint-placeholder-val="{{ false }}">
+          <sc-if value="{{pubDoneS}}" hint-placeholder-val="{{ false }}">
+            <div style="display:flex;align-items:center;gap:8px;padding:8px 11px;border-radius:8px;background:#EAF2F0;border:1px solid #C9DCD7;margin-bottom:12px;font-size:12.5px;font-weight:600;color:#0B5A53">✓ 已设为公开,发布已写入审计日志</div>
+          </sc-if>
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+            <span style="height:18px;display:inline-flex;align-items:center;padding:0 8px;border-radius:10px;background:#0E6E66;color:#fff;font-size:10.5px;font-weight:600">公开</span>
+            <span style="font-size:15px;font-weight:650">发布详情</span>
+          </div>
+          <div style="font-size:12px;color:#83887F;margin-bottom:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{pubModalName}}</div>
+          <div style="border:1px solid #ECECE6;border-radius:10px;padding:2px 12px;margin-bottom:10px">
+            <div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #F3F3EE;font-size:12px"><span style="color:#9AA096">公开模式</span><span style="font-weight:600">{{pubModeLabel}}</span></div>
+            <div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #F3F3EE;font-size:12px"><span style="color:#9AA096">公开版本</span><span style="font-family:ui-monospace,Menlo,monospace">{{pubVer}}</span></div>
+            <div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #F3F3EE;font-size:12px;gap:10px"><span style="color:#9AA096;flex:none">文件 SHA</span><span onClick="{{copySha}}" style="font-family:ui-monospace,Menlo,monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#0E6E66;cursor:pointer" title="点击复制">{{pubSha}} ⧉</span></div>
+            <div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #F3F3EE;font-size:12px"><span style="color:#9AA096">发布人</span><span>{{pubByV}}</span></div>
+            <div style="display:flex;justify-content:space-between;padding:7px 0;font-size:12px"><span style="color:#9AA096">发布时间</span><span>{{pubAtV}}</span></div>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:8px;background:#EAF2F0;border:1px solid #C9DCD7;margin-bottom:14px">
+            <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#0B5A53">{{pubModalLink}}</span>
+            <button onClick="{{copyPubModalLink}}" style="height:24px;padding:0 10px;border-radius:6px;border:none;background:#0E6E66;color:#fff;font-size:11px;flex:none" style-hover="background:#0B5A53">复制</button>
+          </div>
+          <div style="display:flex;justify-content:space-between;gap:8px">
+            <button onClick="{{startRevoke}}" style="height:32px;padding:0 14px;border-radius:8px;border:1px solid #B3402F;background:#fff;color:#B3402F;font-size:12.5px" style-hover="background:#FBF0EE">撤销公开…</button>
+            <button onClick="{{closePubModal}}" style="height:32px;padding:0 18px;border-radius:8px;border:1px solid #DDDED8;background:#fff;font-size:12.5px;color:#3A403A" style-hover="background:#F4F5F0">完成</button>
+          </div>
+        </sc-if>
+        <sc-if value="{{pubRevoke}}" hint-placeholder-val="{{ false }}">
+          <div style="font-size:15px;font-weight:650;margin-bottom:10px;color:#B3402F">撤销公开?</div>
+          <div style="display:flex;align-items:center;gap:8px;padding:9px 11px;border-radius:8px;background:#F7F8F4;border:1px solid #ECECE6;margin-bottom:12px">
+            <span style="font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{pubModalName}}</span>
+          </div>
+          <div style="font-size:12.5px;color:#6B7168;line-height:1.8;margin-bottom:10px">撤销后旧公开链接<strong>立即失效</strong>:visibility_version 递增,旧 signed token 一并失效。请键入 <strong>UNPUBLISH</strong> 确认:</div>
+          <input value="{{pubInput}}" onChange="{{onPubInput}}" placeholder="键入 UNPUBLISH" style="width:100%;height:34px;border:1px solid #DDDED8;border-radius:8px;padding:0 10px;font-size:12.5px;outline:none;font-family:ui-monospace,Menlo,monospace;margin-bottom:14px" style-focus="border:1px solid #B3402F"></input>
+          <div style="display:flex;justify-content:flex-end;gap:8px">
+            <button onClick="{{backToDetails}}" style="height:32px;padding:0 14px;border-radius:8px;border:1px solid #DDDED8;background:#fff;font-size:12.5px;color:#3A403A" style-hover="background:#F4F5F0">返回</button>
+            <button onClick="{{doRevoke}}" style="height:32px;padding:0 16px;border-radius:8px;border:none;background:{{revBtnBg}};pointer-events:{{revBtnPE}};color:#fff;font-size:12.5px;font-weight:500">确认撤销</button>
+          </div>
+        </sc-if>
+      </div>
+    </div>
+  </sc-if>
+
+  <!-- ============ 弹层:删除 ============ -->
+  <sc-if value="{{delModalOpen}}" hint-placeholder-val="{{ false }}">
+    <div style="position:fixed;inset:0;z-index:500;background:rgba(16,20,18,.45);display:flex;align-items:center;justify-content:center;padding:20px">
+      <div style="width:400px;max-width:100%;background:#fff;border-radius:14px;box-shadow:0 24px 70px rgba(16,20,18,.28);padding:22px;animation:rise .2s ease">
+        <div style="font-size:15px;font-weight:650;margin-bottom:10px">删除文件?</div>
+        <div style="display:flex;align-items:center;gap:8px;padding:9px 11px;border-radius:8px;background:#F7F8F4;border:1px solid #ECECE6;margin-bottom:12px">
+          <span style="font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{delName}}</span>
+        </div>
+        <div style="font-size:12.5px;color:#6B7168;line-height:1.8;margin-bottom:10px">删除后查阅人将立即无法访问;若该文件已公开,公开链接同时失效。此操作不可恢复。请键入 <strong>DELETE</strong> 或完整文件名确认:</div>
+        <input value="{{delInput}}" onChange="{{onDelInput}}" placeholder="键入 DELETE" style="width:100%;height:34px;border:1px solid #DDDED8;border-radius:8px;padding:0 10px;font-size:12.5px;outline:none;font-family:ui-monospace,Menlo,monospace;margin-bottom:14px" style-focus="border:1px solid #B3402F"></input>
+        <div style="display:flex;justify-content:flex-end;gap:8px">
+          <button onClick="{{closeDelModal}}" style="height:32px;padding:0 14px;border-radius:8px;border:1px solid #DDDED8;background:#fff;font-size:12.5px;color:#3A403A" style-hover="background:#F4F5F0">取消</button>
+          <button onClick="{{confirmDelete}}" style="height:32px;padding:0 16px;border-radius:8px;border:none;background:{{delBtnBg}};pointer-events:{{delBtnPE}};color:#fff;font-size:12.5px;font-weight:500">删除</button>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+
+  <!-- ============ 弹层:替换内容 ============ -->
+  <sc-if value="{{repModalOpen}}" hint-placeholder-val="{{ false }}">
+    <div style="position:fixed;inset:0;z-index:500;background:rgba(16,20,18,.45);display:flex;align-items:center;justify-content:center;padding:20px">
+      <div style="width:410px;max-width:100%;background:#fff;border-radius:14px;box-shadow:0 24px 70px rgba(16,20,18,.28);padding:22px;animation:rise .2s ease">
+        <div style="font-size:15px;font-weight:650;margin-bottom:10px">替换内容?</div>
+        <div style="display:flex;flex-direction:column;gap:3px;padding:9px 11px;border-radius:8px;background:#F7F8F4;border:1px solid #ECECE6;margin-bottom:12px">
+          <span style="font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{repName}}</span>
+          <span style="font-size:11px;color:#A2A79F;font-family:ui-monospace,Menlo,monospace">当前版本 {{repVer}}</span>
+        </div>
+        <div style="font-size:12.5px;color:#6B7168;line-height:1.8;margin-bottom:10px">上传新内容将生成<strong>新版本</strong>;node_id 与链接不变。固定版本(pinned)的公开链接仍指向旧版本;旧版本的 signed token 立即失效。请键入 <strong>REPLACE</strong> 确认:</div>
+        <input value="{{repInput}}" onChange="{{onRepInput}}" placeholder="键入 REPLACE" style="width:100%;height:34px;border:1px solid #DDDED8;border-radius:8px;padding:0 10px;font-size:12.5px;outline:none;font-family:ui-monospace,Menlo,monospace;margin-bottom:14px" style-focus="border:1px solid #0E6E66"></input>
+        <div style="display:flex;justify-content:flex-end;gap:8px">
+          <button onClick="{{closeRepModal}}" style="height:32px;padding:0 14px;border-radius:8px;border:1px solid #DDDED8;background:#fff;font-size:12.5px;color:#3A403A" style-hover="background:#F4F5F0">取消</button>
+          <button onClick="{{confirmReplace}}" style="height:32px;padding:0 16px;border-radius:8px;border:none;background:{{repBtnBg}};pointer-events:{{repBtnPE}};color:#fff;font-size:12.5px;font-weight:500">选择文件并替换</button>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+
+  <!-- ============ 弹层:移动到 ============ -->
+  <sc-if value="{{moveModalOpen}}" hint-placeholder-val="{{ false }}">
+    <div style="position:fixed;inset:0;z-index:500;background:rgba(16,20,18,.45);display:flex;align-items:center;justify-content:center;padding:20px">
+      <div style="width:380px;max-width:100%;background:#fff;border-radius:14px;box-shadow:0 24px 70px rgba(16,20,18,.28);padding:18px;animation:rise .2s ease">
+        <div style="display:flex;align-items:center;margin-bottom:8px">
+          <span style="font-size:14px;font-weight:650;flex:1">移动「{{moveName}}」到…</span>
+          <button onClick="{{closeMoveModal}}" style="width:26px;height:26px;border:none;border-radius:6px;background:transparent;color:#6B7168;font-size:13px" style-hover="background:#EFF0EB">✕</button>
+        </div>
+        <div style="max-height:300px;overflow-y:auto">
+          <sc-for list="{{moveFolders}}" as="mv" hint-placeholder-count="5">
+            <div onClick="{{mv.fn}}" style="display:flex;align-items:center;gap:8px;padding:{{mv.pad}};border-radius:7px;cursor:pointer;opacity:{{mv.op}}" style-hover="background:#F2F3EE">
+              <svg width="15" height="13" viewBox="0 0 15 13" fill="none" style="flex:none"><path d="M1 2.8C1 2.1 1.6 1.5 2.3 1.5H5.4L6.9 3.2H12.7C13.4 3.2 14 3.8 14 4.5V10.2C14 10.9 13.4 11.5 12.7 11.5H2.3C1.6 11.5 1 10.9 1 10.2V2.8Z" stroke="#8A9088" stroke-width="1.2" fill="#F1F2ED"></path></svg>
+              <span style="flex:1;font-size:13px">{{mv.name}}</span>
+              <span style="font-size:11px;color:#A9AEA5">{{mv.note}}</span>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+
+  <!-- Toast -->
+  <sc-if value="{{toastOn}}" hint-placeholder-val="{{ false }}">
+    <div style="position:fixed;bottom:26px;left:50%;transform:translateX(-50%);z-index:600;background:#222825;color:#EDF2EF;padding:9px 12px 9px 18px;border-radius:9px;font-size:12.5px;box-shadow:0 10px 30px rgba(16,20,18,.3);animation:rise .18s ease;display:flex;align-items:center;gap:10px;max-width:calc(100vw - 40px)">
+      <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{toast}}</span>
+      <sc-if value="{{toastActionOn}}" hint-placeholder-val="{{ false }}">
+        <button onClick="{{toastRefresh}}" style="height:24px;padding:0 12px;border-radius:6px;border:none;background:#EDF2EF;color:#222825;font-size:11.5px;font-weight:600;flex:none">刷新</button>
+      </sc-if>
+    </div>
+  </sc-if>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;watermark&quot;: {&quot;editor&quot;: &quot;boolean&quot;, &quot;default&quot;: false, &quot;tsType&quot;: &quot;boolean&quot;, &quot;section&quot;: &quot;预览&quot;}, &quot;defaultScreen&quot;: {&quot;editor&quot;: &quot;enum&quot;, &quot;options&quot;: [&quot;主界面&quot;, &quot;登录页&quot;, &quot;公开直链&quot;], &quot;default&quot;: &quot;主界面&quot;, &quot;tsType&quot;: &quot;string&quot;, &quot;section&quot;: &quot;原型&quot;}}">
+class Component extends DCLogic {
+  state = {
+    screen: null, viewport: 'desktop', role: 'admin',
+    folder: 'docs', selId: 'f1',
+    expanded: { docs: true },
+    treeCollapsed: false, previewWide: false,
+    hoverId: null, menuId: null,
+    renameId: null, renameVal: '',
+    newFolder: false, newFolderVal: '',
+    deleteId: null, delInput: '', moveId: null,
+    publishId: null, pubStage: 'config', pubMode: 'pinned', pubInput: '',
+    replaceId: null, repInput: '',
+    deployMode: 'tunnel', lanVariant: 'invite',
+    uploadOpen: false, uploadStage: 'idle', uploadPct: 0,
+    drawer: false, sheetOpen: false, mobActions: false, mobFileMenu: null,
+    listState: 'normal', loginState: 'normal',
+    searchQ: '', toast: null, toastAction: false, conflict: false,
+    folders: [
+      { id: 'docs', name: '查阅文档', parent: null },
+      { id: 'arch', name: '架构设计', parent: 'docs' },
+      { id: 'api', name: '接口规格', parent: 'docs' },
+      { id: 'proto', name: '原型演示', parent: null },
+      { id: 'assets', name: '视觉资产', parent: null },
+      { id: 'pending', name: '待补充材料', parent: null },
+      { id: 'archive', name: '归档', parent: null },
+    ],
+    files: [
+      { id: 'f1', folder: 'docs', name: '总体架构设计说明书 v2.1.pdf', type: 'pdf', updated: '今天 14:32', visibility: 'private', flag: 'updated', ps: 'ready', ver: 'v_2a41', sha: 'sha256:9f3c17…b8d7' },
+      { id: 'f2', folder: 'docs', name: '查阅说明与流程.md', type: 'md', updated: '今天 09:15', visibility: 'private', ps: 'ready', ver: 'v_0b92', sha: 'sha256:44e1a0…3f9c', allowDl: true },
+      { id: 'f11', folder: 'docs', name: '安全评估附录-扫描版.pdf', type: 'pdf', updated: '今天 15:01', visibility: 'private', ps: 'converting', ver: 'v_7d18', sha: 'sha256:c25b91…07aa' },
+      { id: 'f12', folder: 'docs', name: '第三方组件清单.pdf', type: 'pdf', updated: '今天 10:44', visibility: 'private', ps: 'unsafe', psReason: '检测到内嵌 JavaScript,已按不信内容原则隔离', ver: 'v_3c66', sha: 'sha256:e80f42…91bd' },
+      { id: 'f5', folder: 'docs', name: '安全评估报告(送审稿).docx', type: 'doc', updated: '昨天 17:40', visibility: 'private', ps: 'download_only', ver: 'v_5e07', sha: 'sha256:1a9cd4…62e3' },
+      { id: 'f9', folder: 'docs', name: '变更记录.txt', type: 'txt', updated: '6月28日', visibility: 'private', ps: 'ready', ver: 'v_88b3', sha: 'sha256:7bd210…c4f8' },
+      { id: 'f3', folder: 'arch', name: '部署拓扑与安全边界.pdf', type: 'pdf', updated: '6月30日', visibility: 'public', slug: 'k7f3a9', publicMode: 'pinned', pubBy: '林知远', pubAt: '7月1日 14:20', ps: 'ready', ver: 'v_8c2f', sha: 'sha256:41ab03…9e77', allowDl: true },
+      { id: 'f13', folder: 'api', name: '接口清单 v0.9.csv', type: 'csv', updated: '今天 11:02', visibility: 'private', ps: 'ready', ver: 'v_190a', sha: 'sha256:f3072e…5d1b' },
+      { id: 'f4', folder: 'api', name: '数据字典.xlsx', type: 'xls', updated: '6月30日', visibility: 'private', ps: 'download_only', ver: 'v_c4d9', sha: 'sha256:03be76…a2c0' },
+      { id: 'f6', folder: 'proto', name: '交互原型走查说明.md', type: 'md', updated: '昨天 10:22', visibility: 'private', ps: 'ready', ver: 'v_66e1', sha: 'sha256:b91f05…78e2' },
+      { id: 'f7', folder: 'proto', name: '演示视频-完整流程走查.mp4', type: 'video', updated: '6月29日', visibility: 'private', ps: 'unsupported', ver: 'v_d20c', sha: 'sha256:59a3e8…1fb6' },
+      { id: 'f14', folder: 'proto', name: '原型流程图.svg', type: 'svg', updated: '昨天 16:30', visibility: 'private', ps: 'failed', psReason: '净化失败:SVG 中检测到脚本节点,转换已中止', ver: 'v_4f7b', sha: 'sha256:8c14d9…30ce' },
+      { id: 'f8', folder: 'assets', name: '登录页视觉稿.png', type: 'img', updated: '6月27日', visibility: 'private', ps: 'ready', ver: 'v_a5c8', sha: 'sha256:d67f21…4b09' },
+      { id: 'f10', folder: 'archive', name: '旧版设计文档 v1.0.pdf', type: 'pdf', updated: '5月12日', visibility: 'private', ps: 'ready', ver: 'v_015d', sha: 'sha256:26c8aa…e1f4' },
+    ],
+  };
+
+  componentDidMount() {
+    this._timers = [];
+    this._kd = (e) => this.onKey(e);
+    window.addEventListener('keydown', this._kd);
+  }
+  componentWillUnmount() {
+    window.removeEventListener('keydown', this._kd);
+    (this._timers || []).forEach(clearTimeout);
+    if (this._int) clearInterval(this._int);
+    if (this._tt) clearTimeout(this._tt);
+  }
+
+  scr() {
+    const map = { '登录页': 'login', '主界面': 'app', '公开直链': 'public' };
+    return this.state.screen != null ? this.state.screen : (map[this.props.defaultScreen] || 'app');
+  }
+
+  visibleFiles() {
+    const q = (this.state.searchQ || '').trim().toLowerCase();
+    if (q) return this.state.files.filter(f => f.name.toLowerCase().includes(q));
+    return this.state.files.filter(f => f.folder === this.state.folder);
+  }
+
+  onKey(e) {
+    const tag = (e.target && e.target.tagName || '').toLowerCase();
+    if (tag === 'input' || tag === 'textarea') return;
+    if (e.key === 'Escape') {
+      this.setState({ menuId: null, mobFileMenu: null, mobActions: false, drawer: false, sheetOpen: false, deleteId: null, moveId: null, publishId: null, uploadOpen: false, newFolder: false, renameId: null });
+      return;
+    }
+    if (this.scr() !== 'app' || this.state.listState !== 'normal') return;
+    const list = this.visibleFiles();
+    if (!list.length) return;
+    const idx = list.findIndex(f => f.id === this.state.selId);
+    if (e.key === 'ArrowDown') { e.preventDefault(); const n = list[idx < 0 ? 0 : Math.min(idx + 1, list.length - 1)]; this.setState({ selId: n.id }); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); const n = list[idx < 0 ? 0 : Math.max(idx - 1, 0)]; this.setState({ selId: n.id }); }
+    else if (e.key === 'Enter' && this.state.viewport === 'mobile' && this.state.selId) this.setState({ sheetOpen: true });
+  }
+
+  showToast(t) {
+    if (this._tt) clearTimeout(this._tt);
+    this.setState({ toast: t, toastAction: false });
+    this._tt = setTimeout(() => this.setState({ toast: null, toastAction: false }), 2200);
+  }
+
+  show409() {
+    if (this._tt) clearTimeout(this._tt);
+    this.setState({ toast: '409 · 该项已被他人修改,请刷新后重试', toastAction: true });
+    this._tt = setTimeout(() => this.setState({ toast: null, toastAction: false }), 5000);
+  }
+
+  guard(fn) {
+    if (this.state.conflict) { this.show409(); return false; }
+    fn(); return true;
+  }
+
+  mutateFile(id, patch) {
+    this.setState(s => ({ files: s.files.map(f => f.id === id ? Object.assign({}, f, patch) : f) }));
+  }
+
+  linkOf(f) {
+    return f.visibility === 'public'
+      ? 'https://shelf.example.com/p/' + f.slug
+      : 'https://shelf.example.com/file/' + f.id;
+  }
+
+  copyLink(f) {
+    try { if (navigator.clipboard) navigator.clipboard.writeText(this.linkOf(f)); } catch (err) {}
+    this.showToast(f.visibility === 'public' ? '已复制公开直链' : '已复制私有链接(访问需登录)');
+  }
+
+  newVer() { return 'v_' + Math.random().toString(16).slice(2, 6); }
+
+  openPublish(f) {
+    this.setState({
+      publishId: f.id,
+      pubStage: f.visibility === 'public' ? 'details' : 'config',
+      pubMode: f.publicMode || 'pinned', pubInput: '',
+      menuId: null, mobFileMenu: null,
+    });
+  }
+
+  confirmPublish() {
+    if (this.state.pubInput.trim() !== 'PUBLIC') return;
+    const id = this.state.publishId;
+    const slug = Math.random().toString(36).slice(2, 8);
+    this.mutateFile(id, { visibility: 'public', slug, publicMode: this.state.pubMode, pubBy: '林知远', pubAt: '刚刚' });
+    this.setState({ pubStage: 'done', pubInput: '' });
+  }
+
+  confirmRevoke() {
+    if (this.state.pubInput.trim() !== 'UNPUBLISH') return;
+    const id = this.state.publishId;
+    this.mutateFile(id, { visibility: 'private', slug: undefined, publicMode: undefined, pubBy: undefined, pubAt: undefined });
+    this.setState({ publishId: null, pubInput: '' });
+    this.showToast('已撤销公开,visibility_version 已递增,旧链接与旧 token 立即失效');
+  }
+
+  confirmReplace() {
+    if (this.state.repInput.trim() !== 'REPLACE') return;
+    const id = this.state.replaceId;
+    const ver = this.newVer();
+    this.mutateFile(id, { ver, sha: 'sha256:' + Math.random().toString(16).slice(2, 8) + '…' + Math.random().toString(16).slice(2, 6), updated: '刚刚', flag: 'updated' });
+    this.setState({ replaceId: null, repInput: '' });
+    this.showToast('内容已替换,新版本 ' + ver + ';node_id 与链接保持不变');
+  }
+
+  retryPreview(id) {
+    this.mutateFile(id, { ps: 'converting' });
+    this._timers.push(setTimeout(() => this.mutateFile(id, { ps: 'ready' }), 1800));
+    this.showToast('已重新排队生成预览');
+  }
+
+  startUpload() {
+    this.setState({ uploadStage: 'uploading', uploadPct: 0 });
+    this._int = setInterval(() => {
+      this.setState(s => {
+        const p = Math.min(100, s.uploadPct + 5 + Math.random() * 9);
+        if (p >= 100 && s.uploadStage === 'uploading') {
+          clearInterval(this._int);
+          this._timers.push(setTimeout(() => this.setState({ uploadStage: 'converting' }), 300));
+          this._timers.push(setTimeout(() => {
+            const nf = { id: 'up' + Date.now(), folder: this.state.folder, name: '补充材料-查阅流程说明.pdf', type: 'pdf', updated: '刚刚', visibility: 'private', flag: 'updated', ps: 'ready', ver: this.newVer(), sha: 'sha256:' + Math.random().toString(16).slice(2, 8) + '…' + Math.random().toString(16).slice(2, 6) };
+            this.setState(s2 => ({ uploadStage: 'done', files: [nf].concat(s2.files) }));
+          }, 2100));
+        }
+        return { uploadPct: p };
+      });
+    }, 95);
+  }
+
+  confirmDelete() {
+    const id = this.state.deleteId;
+    const t = this.state.files.find(f => f.id === id);
+    if (!t || (this.state.delInput.trim() !== 'DELETE' && this.state.delInput.trim() !== t.name)) return;
+    this.setState(s => ({
+      files: s.files.filter(f => f.id !== id),
+      deleteId: null, delInput: '',
+      selId: s.selId === id ? null : s.selId,
+      sheetOpen: s.selId === id ? false : s.sheetOpen,
+    }));
+    this.showToast('已删除');
+  }
+
+  renderVals() {
+    const s = this.state;
+    const screen = this.scr();
+    const vp = s.viewport;
+    const isAdmin = s.role === 'admin';
+    const isOpen = s.role === 'open';
+    const canDl = f => isAdmin || !!f.allowDl;
+    const TM = {
+      pdf: { n: 'PDF 文档', l: 'PDF', c: '#A8512E' },
+      doc: { n: 'Word 文档', l: 'DOC', c: '#3E5F9E' },
+      xls: { n: 'Excel 表格', l: 'XLS', c: '#3E7C55' },
+      md: { n: 'Markdown', l: 'MD', c: '#5F6B62' },
+      txt: { n: '纯文本', l: 'TXT', c: '#5F6B62' },
+      csv: { n: 'CSV 表格', l: 'CSV', c: '#3E7C55' },
+      svg: { n: 'SVG 图形', l: 'SVG', c: '#7A5FA0' },
+      img: { n: '图片', l: 'IMG', c: '#7A5FA0' },
+      video: { n: '视频', l: 'MP4', c: '#9E4E6B' },
+    };
+    const fm = t => TM[t] || TM.txt;
+    const stop = e => { if (e && e.stopPropagation) e.stopPropagation(); };
+
+    // ---- chrome control groups ----
+    const mkBtn = (label, active, fn) => ({ label, fn, bg: active ? '#DCE7E2' : 'transparent', fg: active ? '#15211D' : '#93A29B' });
+    const chromeGroups = [
+      { label: '界面', btns: [
+        mkBtn('登录页', screen === 'login', () => this.setState({ screen: 'login' })),
+        mkBtn('主界面', screen === 'app', () => this.setState({ screen: 'app' })),
+        mkBtn('公开直链', screen === 'public', () => this.setState({ screen: 'public' })),
+      ]},
+      { label: '视口', btns: [
+        mkBtn('桌面 ≥1024', vp === 'desktop', () => this.setState({ viewport: 'desktop' })),
+        mkBtn('移动 ≤640', vp === 'mobile', () => this.setState({ viewport: 'mobile', drawer: false })),
+      ]},
+    ];
+    if (screen === 'app') {
+      chromeGroups.push({ label: '角色', btns: [
+        mkBtn('管理员', isAdmin, () => this.setState({ role: 'admin' })),
+        mkBtn('查阅人', s.role === 'reviewer', () => this.setState({ role: 'reviewer', menuId: null, mobFileMenu: null, mobActions: false })),
+        mkBtn('敞开只读', isOpen, () => this.setState({ role: 'open', menuId: null, mobFileMenu: null, mobActions: false })),
+      ]});
+      chromeGroups.push({ label: '演示', btns: [
+        mkBtn('409 冲突', s.conflict, () => this.setState(st => ({ conflict: !st.conflict }))),
+      ]});
+      chromeGroups.push({ label: '数据态', btns: [
+        mkBtn('正常', s.listState === 'normal', () => this.setState({ listState: 'normal' })),
+        mkBtn('加载中', s.listState === 'loading', () => this.setState({ listState: 'loading' })),
+        mkBtn('失败', s.listState === 'error', () => this.setState({ listState: 'error' })),
+        mkBtn('无权限', s.listState === 'forbidden', () => this.setState({ listState: 'forbidden' })),
+      ]});
+    }
+    if (screen === 'login') {
+      chromeGroups.push({ label: '入口态', btns: [
+        mkBtn('tunnel·微信', s.deployMode === 'tunnel', () => this.setState({ deployMode: 'tunnel', loginState: 'normal' })),
+        mkBtn('lan·邀请链接', s.deployMode === 'lan' && s.lanVariant === 'invite', () => this.setState({ deployMode: 'lan', lanVariant: 'invite', loginState: 'normal' })),
+        mkBtn('lan·敞开只读', s.deployMode === 'lan' && s.lanVariant === 'open', () => this.setState({ deployMode: 'lan', lanVariant: 'open', loginState: 'normal' })),
+      ]});
+      if (s.deployMode === 'tunnel') {
+        chromeGroups.push({ label: '登录态', btns: [
+          mkBtn('正常', s.loginState === 'normal', () => this.setState({ loginState: 'normal' })),
+          mkBtn('邀请失效', s.loginState === 'invalid', () => this.setState({ loginState: 'invalid' })),
+          mkBtn('未授权', s.loginState === 'unauth', () => this.setState({ loginState: 'unauth' })),
+        ]});
+      }
+    }
+
+    // ---- folders / tree ----
+    const foldersById = {};
+    s.folders.forEach(f => { foldersById[f.id] = f; });
+    const childrenOf = pid => s.folders.filter(f => f.parent === pid);
+    const filesIn = fid => s.files.filter(f => f.folder === fid);
+    const treeItems = [];
+    const walk = (node, depth) => {
+      const kids = childrenOf(node.id);
+      const active = s.folder === node.id;
+      const exp = !!s.expanded[node.id];
+      treeItems.push({
+        id: node.id, name: node.name, cnt: filesIn(node.id).length || '',
+        pad: '6px 8px 6px ' + (8 + depth * 16) + 'px',
+        padM: '10px 10px 10px ' + (10 + depth * 16) + 'px',
+        bg: active ? '#E4EBE7' : 'transparent',
+        fg: active ? '#14332E' : '#3A403A',
+        fw: active ? '600' : '400',
+        ic: active ? '#0E6E66' : '#8A9088',
+        ifill: active ? '#D8E6E2' : '#F1F2ED',
+        chev: kids.length ? 'visible' : 'hidden',
+        chevT: exp ? 'rotate(90deg)' : 'rotate(0deg)',
+        sel: () => this.setState({ folder: node.id, searchQ: '', expanded: Object.assign({}, this.state.expanded, kids.length ? { [node.id]: true } : {}) }),
+        selM: () => this.setState({ folder: node.id, searchQ: '', drawer: false }),
+        tgl: (e) => { stop(e); this.setState(st => ({ expanded: Object.assign({}, st.expanded, { [node.id]: !st.expanded[node.id] }) })); },
+      });
+      if (exp) kids.forEach(k => walk(k, depth + 1));
+    };
+    childrenOf(null).forEach(r => walk(r, 0));
+
+    // breadcrumb
+    const chain = [];
+    let cur = foldersById[s.folder];
+    while (cur) { chain.unshift(cur); cur = cur.parent ? foldersById[cur.parent] : null; }
+    const crumbs = chain.map((f, i) => ({
+      name: f.name,
+      sepDisp: i === 0 ? 'none' : 'inline',
+      fg: i === chain.length - 1 ? '#20251F' : '#83887F',
+      fw: i === chain.length - 1 ? '600' : '400',
+      fn: () => this.setState({ folder: f.id, searchQ: '' }),
+    }));
+
+    // ---- list ----
+    const searching = !!(s.searchQ || '').trim();
+    const curFolder = foldersById[s.folder] || { name: '' };
+    const listTitle = searching ? '搜索结果' : curFolder.name;
+    const vFiles = this.visibleFiles();
+    const vFolders = searching ? [] : childrenOf(s.folder).map(d => ({
+      name: d.name, cnt: filesIn(d.id).length,
+      open: () => this.setState({ folder: d.id, expanded: Object.assign({}, this.state.expanded, d.parent ? { [d.parent]: true } : {}) }),
+    }));
+    const listCountText = searching
+      ? ('找到 ' + vFiles.length + ' 个文件')
+      : (vFolders.length ? vFolders.length + ' 个文件夹 · ' : '') + vFiles.length + ' 个文件';
+
+    const badgesOf = f => {
+      const arr = [];
+      if (f.ps === 'pending' || f.ps === 'converting') arr.push({ t: '生成中', bg: '#FDF6E7', fg: '#8A6420', bd: '#EDDDB4' });
+      if (f.ps === 'failed') arr.push({ t: '失败', bg: '#FBF0EE', fg: '#B3402F', bd: '#EBCFC8' });
+      if (f.ps === 'unsafe') arr.push({ t: '不安全', bg: '#B3402F', fg: '#FFFFFF', bd: '#B3402F' });
+      if (f.ps === 'download_only') arr.push({ t: '仅下载', bg: '#F0F1EE', fg: '#5C635B', bd: '#DEE0DA' });
+      if (f.ps === 'unsupported') arr.push({ t: '暂不支持', bg: '#F0F1EE', fg: '#5C635B', bd: '#DEE0DA' });
+      if (f.visibility === 'public') arr.push({ t: '公开', bg: '#EAF2F0', fg: '#0E6E66', bd: '#C4D8D3', fn: isAdmin ? (e) => { stop(e); this.openPublish(f); } : undefined });
+      if (f.allowDl && !isAdmin) arr.push({ t: '可下载', bg: '#EEF3EE', fg: '#3E7C55', bd: '#D3E2D5' });
+      if (f.flag === 'updated') arr.push({ t: '已更新', bg: '#F0F1EE', fg: '#5C635B', bd: '#DEE0DA' });
+      return arr;
+    };
+
+    const listFiles = vFiles.map(f => {
+      const m = fm(f.type);
+      const sel = s.selId === f.id;
+      const hot = s.hoverId === f.id || s.menuId === f.id;
+      const pub = f.visibility === 'public';
+      const renaming = s.renameId === f.id;
+      return {
+        id: f.id, name: f.name, tl: m.l, tc: m.c, typeName: m.n, updated: f.updated,
+        badges: badgesOf(f),
+        loc: searching ? ('位于 ' + ((foldersById[f.folder] || {}).name || '')) : '',
+        locDisp: searching ? 'block' : 'none',
+        bg: sel ? '#EAF2F0' : (hot ? '#F4F5F1' : 'transparent'),
+        nameDisp: renaming ? 'none' : 'block',
+        inputDisp: renaming ? 'block' : 'none',
+        actOp: hot || sel ? '1' : '0',
+        actPE: hot || sel ? 'auto' : 'none',
+        menuDisp: s.menuId === f.id ? 'block' : 'none',
+        dlDisp: (isOpen && !f.allowDl) ? 'none' : 'flex',
+        dlOp: canDl(f) ? '1' : '0.35',
+        pubLabel: pub ? '发布详情' : '发布…',
+        allowDlLabel: f.allowDl ? '关闭查阅人下载' : '开放查阅人下载',
+        sel: () => this.setState({ selId: f.id }),
+        tap: () => this.setState({ selId: f.id, sheetOpen: true }),
+        hov: () => this.setState({ hoverId: f.id }),
+        menu: (e) => { stop(e); this.setState(st => ({ menuId: st.menuId === f.id ? null : f.id })); },
+        copy: (e) => { stop(e); this.copyLink(f); },
+        dl: (e) => { stop(e); if (!canDl(f)) { this.showToast('此文件未开放下载'); return; } this.showToast('演示:开始下载原件(attachment)· ' + f.name); },
+        publish: (e) => { stop(e); this.openPublish(f); },
+        toggleAllowDl: (e) => { stop(e); this.guard(() => { this.mutateFile(f.id, { allowDl: !f.allowDl }); this.setState({ menuId: null }); this.showToast(f.allowDl ? '已关闭查阅人下载' : '已开放查阅人下载(allow_download)'); }); },
+        rename: (e) => { stop(e); this.setState({ renameId: f.id, renameVal: f.name, menuId: null }); },
+        move: (e) => { stop(e); this.setState({ moveId: f.id, menuId: null }); },
+        replace: (e) => { stop(e); this.setState({ replaceId: f.id, repInput: '', menuId: null }); },
+        del: (e) => { stop(e); this.setState({ deleteId: f.id, delInput: '', menuId: null }); },
+        mops: (e) => { stop(e); this.setState({ mobFileMenu: f.id }); },
+      };
+    });
+
+    const listEmpty = s.listState === 'normal' && !listFiles.length && !vFolders.length;
+
+    // ---- preview ----
+    const p = s.files.find(f => f.id === s.selId) || null;
+    const pm = p ? fm(p.type) : fm('txt');
+    const ps = p ? (p.ps || 'ready') : 'ready';
+    const pLoading = !!p && (ps === 'pending' || ps === 'converting');
+    const pReady = !!p && ps === 'ready';
+    const pPub = !!(p && p.visibility === 'public');
+    const pDlOk = !!p && canDl(p);
+    const pvDocTitle = p ? p.name.replace(/\.[^.]+$/, '') : '';
+
+    // ---- public page ----
+    const pubFile = s.files.find(f => f.visibility === 'public') || null;
+
+    // ---- modals ----
+    const pubTarget = s.files.find(f => f.id === s.publishId) || null;
+    const delTarget = s.files.find(f => f.id === s.deleteId) || null;
+    const moveTarget = s.files.find(f => f.id === s.moveId) || null;
+    const repTarget = s.files.find(f => f.id === s.replaceId) || null;
+    const pubOk = (s.pubInput || '').trim() === 'PUBLIC';
+    const revOk = (s.pubInput || '').trim() === 'UNPUBLISH';
+    const delOk = !!delTarget && ((s.delInput || '').trim() === 'DELETE' || (s.delInput || '').trim() === delTarget.name);
+    const repOk = (s.repInput || '').trim() === 'REPLACE';
+    const moveFolders = [];
+    const walkMove = (node, depth) => {
+      const here = moveTarget && moveTarget.folder === node.id;
+      moveFolders.push({
+        name: node.name,
+        pad: '9px 10px 9px ' + (10 + depth * 16) + 'px',
+        note: here ? '当前位置' : '',
+        op: here ? '0.45' : '1',
+        fn: here ? () => {} : () => {
+          this.guard(() => {
+            this.mutateFile(this.state.moveId, { folder: node.id });
+            this.setState({ moveId: null });
+            this.showToast('已移动到「' + node.name + '」(node_id 不变)');
+          });
+        },
+      });
+      childrenOf(node.id).forEach(k => walkMove(k, depth + 1));
+    };
+    childrenOf(null).forEach(r => walkMove(r, 0));
+
+    // ---- misc ----
+    const wmOn = !!(this.props.watermark != null ? this.props.watermark : false);
+    const wmItems = []; for (let i = 0; i < 15; i++) wmItems.push({});
+    const wmItemsM = wmItems.slice(0, 9);
+    const totalFiles = s.files.length;
+    const pubCount = s.files.filter(f => f.visibility === 'public').length;
+    const recent = ['f1', 'f5', 'f2'].map(id => s.files.find(f => f.id === id)).filter(Boolean).map(f => {
+      const m = fm(f.type);
+      return { name: f.name, tl: m.l, tc: m.c, updated: f.updated, sel: () => this.setState({ selId: f.id, folder: f.folder }) };
+    });
+
+    const mobMenuFile = s.files.find(f => f.id === s.mobFileMenu) || null;
+    const anyMobSheet = s.mobActions || !!mobMenuFile;
+
+    return {
+      // chrome / global
+      chromeGroups, stop,
+      closeMenus: () => { if (this.state.menuId) this.setState({ menuId: null }); },
+      toast: s.toast, toastOn: !!s.toast,
+      toastActionOn: !!s.toastAction,
+      toastRefresh: () => { this.setState({ conflict: false, toast: null, toastAction: false }); this.showToast('已刷新到最新状态'); },
+
+      // screen flags
+      showAppDesk: screen === 'app' && vp === 'desktop',
+      showLoginDesk: screen === 'login' && vp === 'desktop',
+      showPubDesk: screen === 'public' && vp === 'desktop',
+      isMobile: vp === 'mobile',
+      isApp: screen === 'app', isLogin: screen === 'login', isPublic: screen === 'public',
+      isAdmin,
+      goLogin: () => this.setState({ screen: 'login', listState: 'normal', loginState: 'normal' }),
+      goApp: () => this.setState({ screen: 'app', role: this.state.role === 'open' ? 'reviewer' : this.state.role }),
+
+      // topbar
+      roleLabel: isAdmin ? '管理员' : (isOpen ? '只读 · 未鉴权' : '查阅人'),
+      roleBg: isAdmin ? '#EAF2F0' : (isOpen ? '#F4F1E4' : '#F0F1EE'),
+      roleFg: isAdmin ? '#0E6E66' : (isOpen ? '#7A6427' : '#5C635B'),
+      openBar: isOpen && screen === 'app',
+      crumbs,
+      searchQ: s.searchQ,
+      onSearch: (e) => this.setState({ searchQ: e.target.value }),
+      toggleTree: () => this.setState(st => ({ treeCollapsed: !st.treeCollapsed })),
+      treeW: s.treeCollapsed ? '0px' : '230px',
+
+      // tree
+      treeItems,
+      newFolder: s.newFolder, newFolderVal: s.newFolderVal,
+      startNewFolder: () => this.setState({ newFolder: true, newFolderVal: '', treeCollapsed: false }),
+      onNewFolderInput: (e) => this.setState({ newFolderVal: e.target.value }),
+      newFolderKey: (e) => {
+        if (e.key === 'Enter') e.target.blur();
+        else if (e.key === 'Escape') this.setState({ newFolder: false, newFolderVal: '' });
+      },
+      commitNewFolder: () => {
+        const v = (this.state.newFolderVal || '').trim();
+        if (v) {
+          this.setState(st => ({ folders: st.folders.concat([{ id: 'nf' + Date.now(), name: v, parent: null }]), newFolder: false, newFolderVal: '' }));
+          this.showToast('已创建文件夹「' + v + '」');
+        } else this.setState({ newFolder: false });
+      },
+
+      // list
+      listTitle, listCountText,
+      listNormal: s.listState === 'normal',
+      listLoading: s.listState === 'loading',
+      listError: s.listState === 'error',
+      listForbidden: s.listState === 'forbidden',
+      retryLoad: () => { this.setState({ listState: 'loading' }); this._timers.push(setTimeout(() => this.setState({ listState: 'normal' }), 900)); },
+      listFolders: vFolders, listFiles, listEmpty,
+      emptyTitle: searching ? '没有匹配的文件' : '此文件夹暂无文件',
+      emptyDesc: searching ? '换个关键词试试' : (isAdmin ? '上传的文件会出现在这里' : '管理员上传文件后会出现在这里'),
+      emptyUploadBtn: isAdmin && !searching,
+      clearHov: () => this.setState({ hoverId: null }),
+      renameVal: s.renameVal,
+      onRenameInput: (e) => this.setState({ renameVal: e.target.value }),
+      renameKey: (e) => {
+        if (e.key === 'Enter') e.target.blur();
+        else if (e.key === 'Escape') this.setState({ renameId: null });
+      },
+      commitRename: () => {
+        const v = (this.state.renameVal || '').trim();
+        if (this.state.renameId && v && v !== (s.files.find(x => x.id === this.state.renameId) || {}).name) {
+          this.guard(() => { this.mutateFile(this.state.renameId, { name: v }); this.showToast('已重命名(node_id 不变)'); });
+        }
+        this.setState({ renameId: null });
+      },
+
+      // preview
+      pvNone: !p, pvSome: !!p,
+      pvName: p ? p.name : '', pvTl: pm.l, pvTc: pm.c, pvDocTitle,
+      pvVerSha: p ? (p.ver + ' · ' + p.sha) : '',
+      pvConv: pLoading,
+      pvPdf: pReady && p.type === 'pdf',
+      pvMd: pReady && p.type === 'md',
+      pvTxt: pReady && p.type === 'txt',
+      pvImg: pReady && (p.type === 'img' || p.type === 'svg'),
+      pvCsv: pReady && p.type === 'csv',
+      pvFailed: !!p && ps === 'failed',
+      pvUnsafe: !!p && ps === 'unsafe',
+      pvUnsupported: !!p && ps === 'unsupported',
+      pvDlOnly: !!p && ps === 'download_only',
+      pvReason: p ? (p.psReason || '') : '',
+      pvReadyAny: pReady,
+      mobDlDisp: (!!mobMenuFile && isOpen && !mobMenuFile.allowDl) ? 'none' : 'block',
+      pvRetry: () => { if (p) this.retryPreview(p.id); },
+      pvPub: pPub, pvPubM: pPub,
+      pvLink: p ? this.linkOf(p) : '',
+      pvPubMeta: pPub ? ((p.publicMode === 'latest' ? '最新版本 latest' : '固定版本 ' + p.ver) + ' · ' + (p.pubBy || '') + ' · ' + (p.pubAt || '')) : '',
+      pvOpenPublish: () => { if (p) this.openPublish(p); },
+      pvCopy: () => { if (p) this.copyLink(p); },
+      pvDl: () => { if (!p) return; if (!pDlOk) { this.showToast('此文件未开放下载'); return; } this.showToast('演示:开始下载原件(attachment)· ' + p.name); },
+      pvDlOp: pDlOk ? '1' : '0.4',
+      pvDlDisp: (isOpen && !(p && p.allowDl)) ? 'none' : 'inline-flex',
+      pvDlHint: pDlOk ? '' : '此文件未开放下载',
+      closePreview: () => this.setState({ selId: null }),
+      toggleWide: () => this.setState(st => ({ previewWide: !st.previewWide })),
+      previewW: s.previewWide ? 'clamp(340px, 42vw, 640px)' : 'clamp(280px, 28vw, 400px)',
+      statText: totalFiles + ' 个文件 · ' + pubCount + ' 个公开 · 6 位查阅人',
+      recentItems: recent,
+      wmOn, wmItems, wmItemsM, wmText: 'Shelf · wx_o9F3aK…7Qe',
+
+      // mobile
+      openDrawer: () => this.setState({ drawer: true }),
+      closeDrawer: () => this.setState({ drawer: false }),
+      drawerX: s.drawer ? 'translateX(0)' : 'translateX(-102%)',
+      dimOp: s.drawer ? '1' : '0',
+      dimPE: s.drawer ? 'auto' : 'none',
+      sheetY: s.sheetOpen && p ? 'translateY(0)' : 'translateY(103%)',
+      closeSheet: () => this.setState({ sheetOpen: false }),
+      openPvMenu: () => { if (p) this.setState({ mobFileMenu: p.id }); },
+      mobBackShow: !!(curFolder && curFolder.parent),
+      mobBackName: curFolder && curFolder.parent ? ((foldersById[curFolder.parent] || {}).name || '') : '',
+      goBack: () => { const c = foldersById[this.state.folder]; if (c && c.parent) this.setState({ folder: c.parent }); },
+      openMobActions: () => this.setState({ mobActions: true }),
+      closeMobSheets: () => this.setState({ mobActions: false, mobFileMenu: null }),
+      mobDimOp: anyMobSheet ? '1' : '0',
+      mobDimPE: anyMobSheet ? 'auto' : 'none',
+      mobActions: s.mobActions,
+      mobUpload: () => this.setState({ mobActions: false, uploadOpen: true, uploadStage: 'idle', uploadPct: 0 }),
+      mobNewFolder: () => {
+        this.setState(st => ({ folders: st.folders.concat([{ id: 'nf' + Date.now(), name: '新建文件夹', parent: null }]), mobActions: false }));
+        this.showToast('已创建「新建文件夹」,可在桌面视口重命名');
+      },
+      mobFileMenuOpen: !!mobMenuFile,
+      mobMenuName: mobMenuFile ? mobMenuFile.name : '',
+      mobPubLabel: mobMenuFile && mobMenuFile.visibility === 'public' ? '发布详情' : '发布…',
+      mobPub: () => { if (mobMenuFile) this.openPublish(mobMenuFile); },
+      mobCopy: () => { if (mobMenuFile) { this.copyLink(mobMenuFile); this.setState({ mobFileMenu: null }); } },
+      mobDlLabel: mobMenuFile && canDl(mobMenuFile) ? '下载原件' : '下载原件(未开放)',
+      mobDlFg: mobMenuFile && canDl(mobMenuFile) ? '#20251F' : '#B0B5AC',
+      mobDlHide: !!mobMenuFile && isOpen && !mobMenuFile.allowDl,
+      mobDl: () => { if (!mobMenuFile) return; if (!canDl(mobMenuFile)) { this.showToast('此文件未开放下载'); return; } this.showToast('演示:开始下载原件(attachment)· ' + mobMenuFile.name); this.setState({ mobFileMenu: null }); },
+      mobMove: () => { if (mobMenuFile) this.setState({ moveId: mobMenuFile.id, mobFileMenu: null }); },
+      mobDel: () => { if (mobMenuFile) this.setState({ deleteId: mobMenuFile.id, delInput: '', mobFileMenu: null }); },
+
+      // login
+      lgTunnel: s.deployMode === 'tunnel',
+      lgWx: s.deployMode === 'tunnel' && s.loginState === 'normal',
+      lgLan: s.deployMode === 'lan' && s.lanVariant === 'invite',
+      lgOpen: s.deployMode === 'lan' && s.lanVariant === 'open',
+      lgNormal: s.loginState === 'normal',
+      lgInvalid: s.deployMode === 'tunnel' && s.loginState === 'invalid',
+      lgUnauth: s.deployMode === 'tunnel' && s.loginState === 'unauth',
+      lgReset: () => this.setState({ loginState: 'normal' }),
+      goAppOpen: () => this.setState({ screen: 'app', role: 'open' }),
+      goAppMagic: () => { this.setState({ screen: 'app', role: this.state.role === 'open' ? 'reviewer' : this.state.role }); this.showToast('magic_link 校验通过,已建立会话(8h)'); },
+      lgModeTag: s.deployMode === 'tunnel' ? 'tunnel · 域名 + 微信扫码' : (s.lanVariant === 'open' ? 'lan · 敞开只读(open=true)' : 'lan · 内网 · magic_link'),
+
+      // public page
+      pubExists: !!pubFile, pubGone: !pubFile,
+      pubName: pubFile ? pubFile.name : '',
+      pubDocTitle: pubFile ? pubFile.name.replace(/\.[^.]+$/, '') : '',
+      pubMeta: pubFile ? ((pubFile.publicMode === 'latest' ? '最新版本' : '固定版本 ' + pubFile.ver) + ' · ' + pubFile.sha + ' · ' + (pubFile.pubBy || '') + ' 发布于 ' + (pubFile.pubAt || '')) : '',
+      pubDlDisp: pubFile && pubFile.allowDl ? 'inline-flex' : 'none',
+      pubDl: () => { if (pubFile) this.showToast('演示:开始下载原件(attachment)· ' + pubFile.name); },
+
+      // upload modal
+      uploadOpen: s.uploadOpen,
+      openUpload: () => this.setState({ uploadOpen: true, uploadStage: 'idle', uploadPct: 0 }),
+      closeUpload: () => { if (this._int) clearInterval(this._int); this.setState({ uploadOpen: false, uploadStage: 'idle', uploadPct: 0 }); },
+      upIdle: s.uploadStage === 'idle',
+      upLoading: s.uploadStage === 'uploading',
+      upConv: s.uploadStage === 'converting',
+      upDone: s.uploadStage === 'done',
+      upPctW: Math.round(s.uploadPct) + '%',
+      upPctText: Math.round(s.uploadPct) + '%',
+      startUpload: () => this.startUpload(),
+
+      // publish panel
+      pubModalOpen: !!pubTarget && vp === 'desktop',
+      pubSheetOpen: !!pubTarget && vp === 'mobile',
+      pubCfg: s.pubStage === 'config',
+      pubDoneS: s.pubStage === 'done',
+      pubDetails: s.pubStage === 'details' || s.pubStage === 'done',
+      pubRevoke: s.pubStage === 'revoke',
+      pubDetailsOnly: s.pubStage === 'details',
+      pubModalName: pubTarget ? pubTarget.name : '',
+      pubModalLink: pubTarget ? this.linkOf(pubTarget) : '',
+      pubVer: pubTarget ? pubTarget.ver : '',
+      pubSha: pubTarget ? pubTarget.sha : '',
+      pubModeLabel: pubTarget && pubTarget.publicMode === 'latest' ? '最新版本 latest' : '固定版本 pinned',
+      pubByV: pubTarget ? (pubTarget.pubBy || '林知远') : '',
+      pubAtV: pubTarget ? (pubTarget.pubAt || '刚刚') : '',
+      pinBg: s.pubMode === 'pinned' ? '#EAF2F0' : '#fff',
+      pinBd: s.pubMode === 'pinned' ? '#0E6E66' : '#E2E3DD',
+      pinDot: s.pubMode === 'pinned' ? '#0E6E66' : '#fff',
+      latBg: s.pubMode === 'latest' ? '#EAF2F0' : '#fff',
+      latBd: s.pubMode === 'latest' ? '#0E6E66' : '#E2E3DD',
+      latDot: s.pubMode === 'latest' ? '#0E6E66' : '#fff',
+      setPinned: () => this.setState({ pubMode: 'pinned' }),
+      setLatest: () => this.setState({ pubMode: 'latest' }),
+      pubInput: s.pubInput,
+      onPubInput: (e) => this.setState({ pubInput: e.target.value }),
+      pubBtnBg: pubOk ? '#0E6E66' : '#BACBC6',
+      pubBtnPE: pubOk ? 'auto' : 'none',
+      doPublish: () => this.guard(() => this.confirmPublish()),
+      startRevoke: () => this.setState({ pubStage: 'revoke', pubInput: '' }),
+      backToDetails: () => this.setState({ pubStage: 'details', pubInput: '' }),
+      revBtnBg: revOk ? '#B3402F' : '#DDBDB5',
+      revBtnPE: revOk ? 'auto' : 'none',
+      doRevoke: () => this.guard(() => this.confirmRevoke()),
+      copySha: () => { try { if (navigator.clipboard && pubTarget) navigator.clipboard.writeText(pubTarget.sha); } catch (err) {} this.showToast('已复制 SHA'); },
+      closePubModal: () => this.setState({ publishId: null, pubInput: '' }),
+      copyPubModalLink: () => { if (pubTarget) this.copyLink(pubTarget); },
+
+      // delete modal
+      delModalOpen: !!delTarget && vp === 'desktop',
+      delSheetOpen: !!delTarget && vp === 'mobile',
+      delName: delTarget ? delTarget.name : '',
+      delInput: s.delInput,
+      onDelInput: (e) => this.setState({ delInput: e.target.value }),
+      delBtnBg: delOk ? '#B3402F' : '#DDBDB5',
+      delBtnPE: delOk ? 'auto' : 'none',
+      confirmDelete: () => this.guard(() => this.confirmDelete()),
+      closeDelModal: () => this.setState({ deleteId: null, delInput: '' }),
+
+      // replace modal
+      repModalOpen: !!repTarget,
+      repName: repTarget ? repTarget.name : '',
+      repVer: repTarget ? repTarget.ver : '',
+      repInput: s.repInput,
+      onRepInput: (e) => this.setState({ repInput: e.target.value }),
+      repBtnBg: repOk ? '#0E6E66' : '#BACBC6',
+      repBtnPE: repOk ? 'auto' : 'none',
+      confirmReplace: () => this.guard(() => this.confirmReplace()),
+      closeRepModal: () => this.setState({ replaceId: null, repInput: '' }),
+
+      // move modal
+      moveModalOpen: !!moveTarget,
+      moveName: moveTarget ? moveTarget.name : '',
+      moveFolders,
+      closeMoveModal: () => this.setState({ moveId: null }),
+    };
+  }
+}
+</script>
+</body>
+</html>
+
